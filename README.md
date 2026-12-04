@@ -27,7 +27,7 @@ Enter `APPROVE` after reviewing the synthetic ticket. Expect zero deliveries
 for the cross-tenant and pending requests, one after approval, and still one
 after replay. In your application, the trusted host must route every send
 through the guarded executor and control the receiver credentials.
-[Step-by-step setup](docs/quickstart.md)
+[Step-by-step setup](docs/quickstart.md) · [Download the alpha wheel and checksum](https://github.com/amank1130/aegis-agent-auth/releases/tag/v0.1.0a3) · [Share quickstart feedback](https://github.com/amank1130/aegis-agent-auth/issues/1)
 
 The [two-window browser demo](docs/http-demo.md#browser-review) lets you play the agent in one window and the human reviewer in the other:
 
