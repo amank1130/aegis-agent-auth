@@ -86,12 +86,11 @@ validation/default expansion, and resource consistency checks precede rule match
 
 ## Work from another computer
 
-The private GitHub repository is `amank1130/AEGIS`. Sign in with an account that
-has access, then clone it and create a separate environment on each computer:
+Clone the public repository and create an environment on each computer:
 
 ```powershell
-git clone https://github.com/amank1130/AEGIS.git
-cd AEGIS
+git clone https://github.com/amank1130/aegis-agent-auth.git
+cd aegis-agent-auth
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 $env:PYTHONPATH = "$PWD\src"

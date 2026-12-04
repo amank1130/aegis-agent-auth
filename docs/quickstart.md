@@ -3,16 +3,15 @@
 Allow about 30 minutes. You play two roles in this local exercise: a support
 assistant asks to send a ticket, and you decide whether a reviewer should approve
 it. The receiver is a temporary SQLite database on your machine. You can see
-exactly what arrived. You need Git, Python 3.12 or later, and a GitHub account
-with read access to this private repository. No AI model or email account is needed.
+exactly what arrived. You need Git and Python 3.12 or later. No AI model or email account is needed.
 
 ## 1. Get the example running
 
 If you already have the checkout, start in its root and skip the clone.
 
 ~~~sh
-git clone https://github.com/amank1130/AEGIS.git
-cd AEGIS
+git clone https://github.com/amank1130/aegis-agent-auth.git
+cd aegis-agent-auth
 ~~~
 
 On Windows PowerShell, use a Python 3.12+ interpreter:
@@ -34,8 +33,7 @@ python3 -m venv .venv
 ~~~
 
 Install from the checkout so the SDK and examples match. Installation may
-download dependencies. If GitHub says the repository cannot be found, check
-that your Git credentials belong to the invited account.
+download dependencies.
 
 ## 2. Check what reaches the receiver
 
