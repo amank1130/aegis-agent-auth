@@ -10,12 +10,10 @@ verification environments and any unexecuted checks are recorded in
 
 ## Reporting a vulnerability
 
-A private reporting channel and maintainer contact have not yet been configured.
-Before publishing or accepting real deployments, maintainers must establish and
-document that channel. Do not post credentials, sensitive policies, exploit data
-from real systems, or confidential vulnerability details in a public issue.
-Use a repository host's private vulnerability-reporting facility only after
-maintainers explicitly enable it.
+Email **aegis.security.security@gmail.com** to report a suspected vulnerability
+privately. Include the affected AEGIS version or commit, the security behavior
+you expected, and what you observed. Use synthetic data in any example and
+remove credentials and customer information before sending.
 
 ## Trust boundaries
 
