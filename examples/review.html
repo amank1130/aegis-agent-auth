@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS · Export review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#202e29;font:16px/1.55 Inter,system-ui,sans-serif}header{background:#18352d;color:white;padding:15px max(6vw,24px);font-weight:750;letter-spacing:.14em}main{max-width:860px;margin:7vh auto;padding:0 24px}h1{font:normal clamp(2.3rem,6vw,4rem)/1.05 Georgia,serif;margin:0 0 1rem}section{background:#fff;border:1px solid #c6cfc5;border-radius:8px;padding:24px;margin:18px 0}h2{font-size:1.15rem;margin:0 0 12px}input,select,button{font:inherit;padding:9px 14px;border-radius:5px;border:1px solid #71877b;max-width:100%}input,select{display:block;margin:6px 0 14px}button{background:#215441;color:white;cursor:pointer;margin:4px 5px 4px 0}button.secondary{background:white;color:#214e40}button:disabled{opacity:.45;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f4ee;padding:15px;font: .95rem/1.6 ui-monospace,monospace}#notice{font-weight:650}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cc8431}
+</style><header>AEGIS</header><main><h1 id="title"></h1>
+<section id="login"><label>Session key<input id="key" type="password" autocomplete="off"></label><button id="signin">Sign in</button></section>
+<div id="work" hidden><button class="secondary" id="refresh">Refresh</button><button class="secondary" id="logout">Sign out</button>
+<section><h2>Support ticket export</h2><pre id="details"></pre>
+<div id="agent" hidden><label>Delivery recipient<select id="recipient"><option>partner@example.invalid</option><option>backup@example.invalid</option></select></label>
+<button id="request">Request export</button><button id="send">Send with approval</button></div>
+<div id="reviewer" hidden><p id="state"></p><button id="approve">Approve exact export</button><button class="secondary" id="reject">Reject</button></div></section>
+<section><h2 id="count">Receiver</h2><pre id="records"></pre></section></div>
+<p id="notice" role="status" aria-live="polite"></p></main><script>
+const role=location.pathname.split('/').pop(), el=id=>document.getElementById(id);
+let key='', view={};
+el('title').textContent=role==='reviewer'?'Review an export':'Export a support ticket';
+async function act(action,body={}){
+  try{
+    const res=await fetch('/workspace/'+role+'/'+action,{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+    if(!res.ok){el('notice').textContent=res.status===401?'Sign in with the key for this role.':res.status===409?'Another request is open. Refresh before continuing.':'Request failed ('+res.status+').';return}
+    view=await res.json();el('work').hidden=false;el('login').hidden=true;el(role).hidden=false;
+    const op=view.operation, args=op?.arguments;
+    el('details').textContent=op?['Request: '+op.request_id,'Tenant: '+args.tenant,'Ticket: '+args.ticket,'Recipient: '+args.recipient,'Content: '+args.content].join('\n'):role==='reviewer'?'No export to review. Refresh after the agent requests one.':'Ticket A · tenant-a\nSynthetic ticket A';
+    el('state').textContent=view.state||'';el('send').disabled=!op;
+    el('approve').disabled=el('reject').disabled=view.state!=='PENDING'||!view.binding;
+    el('count').textContent='Receiver · '+view.records.length+' delivered';
+    el('records').textContent=view.records.map(r=>r.ticket+' → '+r.recipient+'\n'+r.content).join('\n\n')||'No deliveries';
+    el('notice').textContent=view.message||'Up to date';
+  }catch{el('notice').textContent='Connection unavailable. Refresh to inspect the current state.'}
+}
+el('signin').onclick=()=>{key=el('key').value;el('key').value='';act('status')};
+el('refresh').onclick=()=>act('status');el('logout').onclick=()=>location.reload();
+el('request').onclick=()=>act('request',{recipient:el('recipient').value});
+el('send').onclick=()=>act('send',{id:view.operation.request_id,recipient:el('recipient').value});
+for(const a of ['approve','reject'])el(a).onclick=()=>act(a,{id:view.operation.request_id,binding:view.binding});
+</script></html>

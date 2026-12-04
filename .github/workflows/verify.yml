@@ -1,0 +1,167 @@
+name: Verify AEGIS
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[demo-test]"
+      - run: python -W error::ResourceWarning -m unittest discover -s tests -t .
+      - run: python examples/test_http_demo.py
+      - run: python trials/refund/balance_trial.py --rounds 1
+      - run: python trials/refund/run.py --rounds 1
+      - run: python examples/compare_export.py --rounds 1 --seed 42
+      - run: aegis verify examples/policies/export.yaml examples/export-cases.json --require-rule-coverage
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: python -m build
+      - name: Verify installed wheel and source distribution independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          for artifact in dist/*.whl dist/*.tar.gz; do
+            envdir=$(mktemp -d)
+            python -m venv "$envdir"
+            interpreter="$envdir/bin/python"
+            "$interpreter" -m pip install --no-cache-dir "$artifact"
+            "$interpreter" -m pip check
+            (
+              cd "$envdir"
+              "$interpreter" -I -c 'import aegis, pathlib, sys; assert pathlib.Path(aegis.__file__).is_relative_to(sys.prefix)'
+              "$interpreter" -E "$GITHUB_WORKSPACE/examples/guarded_execution.py" > outcomes
+              "$interpreter" -c 'import json, pathlib; lines=pathlib.Path("outcomes").read_text().splitlines(); assert [json.loads(line)["status"] for line in lines[:3]] == ["SUCCEEDED", "BLOCKED", "BLOCKED"], lines'
+            )
+          done
+
+  released-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Download the pinned private preview assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          gh release download v0.1.0a2 --repo "$GITHUB_REPOSITORY" \
+            --pattern aegis_agent_auth-0.1.0a2-py3-none-any.whl --pattern vault-preview.zip
+      - name: Run the consumer rehearsal outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          sha256sum --check <<'HASHES'
+          4910a9c678d551c6026f5ede10fc73302205d703d353529e5c481824475e8c43  aegis_agent_auth-0.1.0a2-py3-none-any.whl
+          50162c72cb75053ffd840ead9cd10024eb59abb83ed20b3d3aede2191ec16c9e  vault-preview.zip
+          HASHES
+          python -m venv consumer
+          consumer/bin/python -m pip install ./aegis_agent_auth-0.1.0a2-py3-none-any.whl
+          consumer/bin/python -m zipfile -e vault-preview.zip app
+          cp -r "$GITHUB_WORKSPACE/trials/zip_export" rehearsal
+          consumer/bin/python -I rehearsal/run.py app
+
+  isolated-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - run: docker pull python:3.12-slim
+      - run: python -m trials.isolated_export.run
+      - name: Confirm misconfigurations fail with the expected findings
+        run: python -m trials.isolated_export.negative_controls
+
+  packaged-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Build evaluation assets
+        run: |
+          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/candidate" .
+          python scripts/build_preview.py "$RUNNER_TEMP/candidate"
+      - name: Evaluate packaged assets outside checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv consumer
+          consumer/bin/python -m pip install ./candidate/aegis_agent_auth-0.1.0a3-py3-none-any.whl
+          consumer/bin/python -m zipfile -e candidate/vault-preview.zip app
+          docker pull python:3.12-slim
+          consumer/bin/python -I app/verify.py
+      - name: Verify candidate wheel regressions and both agent integrations
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: "1"
+          HF_HUB_DISABLE_TELEMETRY: "1"
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/candidate/evidence"
+          stage="$RUNNER_TEMP/agent-check"
+          mkdir -p "$evidence" "$stage/policies"
+          cd "$RUNNER_TEMP/candidate"
+          wheels=(*.whl)
+          test "${#wheels[@]}" -eq 1
+          sha256sum "${wheels[0]}" > "$evidence/wheel.sha256"
+          echo "$GITHUB_SHA" > "$evidence/commit.txt"
+          python -m venv "$stage/env"
+          py="$stage/env/bin/python"
+          "$py" -m pip install "./${wheels[0]}[demo-test]" smolagents==1.22.0 markdownify==1.2.2
+          "$py" -m pip check | tee "$evidence/dependencies.txt"
+          cd "$GITHUB_WORKSPACE"
+          "$py" -W error::ResourceWarning -m unittest discover -s tests -t . 2>&1 | tee "$evidence/regressions.txt"
+          cp examples/{export_pilot,export_transport}.py trials/agent_preview/{run,cli_retrofit}.py "$stage/"
+          cp trials/agent_preview/export.yaml "$stage/policies/"
+          cp trials/agent_preview/cli-policy.yaml "$stage/"
+          cd "$stage"
+          for driver in run cli_retrofit; do
+            "$py" -I "$driver.py" | tee "$driver.log"
+            tail -n 1 "$driver.log" > "$evidence/$driver.json"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tested-a3
+          path: ${{ runner.temp }}/candidate/
+          if-no-files-found: error

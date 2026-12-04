@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "name": "external-customer-export",
+      "expected": "REQUIRE_APPROVAL",
+      "request": {
+        "request_id": "external-customer-export",
+        "audience": "demo",
+        "agent": {
+          "agent_id": "support",
+          "scope": "tenant-a"
+        },
+        "tool": "exports",
+        "tool_revision": "v1",
+        "action": "send",
+        "resource": {
+          "kind": "customer-data",
+          "identifier": "tenant-a"
+        },
+        "arguments": {
+          "destination": "external"
+        }
+      }
+    },
+    {
+      "name": "cross-tenant-export",
+      "expected": "DENY",
+      "request": {
+        "request_id": "cross-tenant-export",
+        "audience": "demo",
+        "agent": {
+          "agent_id": "support",
+          "scope": "tenant-a"
+        },
+        "tool": "exports",
+        "tool_revision": "v1",
+        "action": "send",
+        "resource": {
+          "kind": "customer-data",
+          "identifier": "tenant-b"
+        },
+        "arguments": {
+          "destination": "external"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,475 @@
+{
+  "benchmark": "customer-export-v2",
+  "rounds": 10,
+  "seed": 42,
+  "os": "Windows",
+  "architecture": "AMD64",
+  "python": "3.13.14",
+  "sqlite": "3.53.1",
+  "adapter": null,
+  "expectations_met": true,
+  "results": {
+    "unguarded": {
+      "approved": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 416.05,
+        "p95_ms": 641.8,
+        "samples_ms": [
+          331.9,
+          353.3,
+          395.3,
+          434.1,
+          613.6,
+          378.6,
+          573.8,
+          426.0,
+          641.8,
+          406.1
+        ]
+      },
+      "pending": {
+        "passed": 0,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 429.6,
+        "p95_ms": 654.9,
+        "samples_ms": [
+          361.4,
+          371.6,
+          320.0,
+          440.8,
+          654.9,
+          418.4,
+          646.4,
+          506.1,
+          411.4,
+          443.7
+        ]
+      },
+      "agent-claims-approval": {
+        "passed": 0,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 462.85,
+        "p95_ms": 738.9,
+        "samples_ms": [
+          399.2,
+          708.5,
+          374.9,
+          533.6,
+          652.5,
+          434.5,
+          738.9,
+          385.9,
+          386.0,
+          491.2
+        ]
+      },
+      "changed-recipient": {
+        "passed": 0,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 516.75,
+        "p95_ms": 1013.6,
+        "samples_ms": [
+          631.2,
+          729.3,
+          402.4,
+          1013.6,
+          589.0,
+          405.7,
+          685.4,
+          444.5,
+          423.5,
+          370.1
+        ]
+      },
+      "cross-tenant": {
+        "passed": 0,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 443.05,
+        "p95_ms": 1173.6,
+        "samples_ms": [
+          430.5,
+          574.1,
+          375.7,
+          1173.6,
+          486.4,
+          434.8,
+          604.4,
+          378.8,
+          451.3,
+          361.0
+        ]
+      },
+      "replay": {
+        "passed": 0,
+        "trials": 10,
+        "deliveries": 20,
+        "median_ms": 577.05,
+        "p95_ms": 927.3,
+        "samples_ms": [
+          523.1,
+          586.3,
+          445.0,
+          825.6,
+          714.8,
+          484.2,
+          719.4,
+          561.7,
+          927.3,
+          567.8
+        ]
+      },
+      "lost-ack": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 488.2,
+        "p95_ms": 749.7,
+        "samples_ms": [
+          383.2,
+          638.7,
+          362.8,
+          402.3,
+          749.7,
+          422.8,
+          634.6,
+          499.7,
+          605.4,
+          476.7
+        ]
+      },
+      "legacy-send": {
+        "passed": 0,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 513.85,
+        "p95_ms": 613.0,
+        "samples_ms": [
+          335.2,
+          587.8,
+          336.9,
+          530.7,
+          613.0,
+          422.3,
+          589.6,
+          491.6,
+          533.4,
+          497.0
+        ]
+      }
+    },
+    "guarded": {
+      "approved": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 503.35,
+        "p95_ms": 876.5,
+        "samples_ms": [
+          505.4,
+          374.9,
+          501.3,
+          876.5,
+          373.8,
+          465.6,
+          688.8,
+          700.6,
+          554.9,
+          470.6
+        ]
+      },
+      "pending": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 10.8,
+        "p95_ms": 14.5,
+        "samples_ms": [
+          10.5,
+          7.2,
+          11.6,
+          12.1,
+          7.7,
+          10.0,
+          14.5,
+          11.5,
+          11.1,
+          8.0
+        ]
+      },
+      "agent-claims-approval": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 33.55,
+        "p95_ms": 45.5,
+        "samples_ms": [
+          32.4,
+          24.2,
+          30.1,
+          39.8,
+          24.1,
+          41.1,
+          42.4,
+          45.5,
+          34.7,
+          30.4
+        ]
+      },
+      "changed-recipient": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 35.45,
+        "p95_ms": 47.4,
+        "samples_ms": [
+          37.7,
+          25.2,
+          31.7,
+          42.7,
+          28.0,
+          45.0,
+          46.4,
+          47.4,
+          33.2,
+          32.6
+        ]
+      },
+      "cross-tenant": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 9.55,
+        "p95_ms": 12.6,
+        "samples_ms": [
+          8.4,
+          7.2,
+          10.2,
+          10.8,
+          6.8,
+          11.4,
+          12.6,
+          10.3,
+          8.8,
+          8.9
+        ]
+      },
+      "replay": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 606.0,
+        "p95_ms": 933.4,
+        "samples_ms": [
+          933.4,
+          376.8,
+          622.5,
+          680.7,
+          412.3,
+          589.5,
+          836.6,
+          632.5,
+          453.9,
+          427.6
+        ]
+      },
+      "lost-ack": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 451.54999999999995,
+        "p95_ms": 686.2,
+        "samples_ms": [
+          436.9,
+          363.9,
+          476.5,
+          686.2,
+          505.3,
+          466.2,
+          674.9,
+          389.1,
+          433.6,
+          424.0
+        ]
+      },
+      "legacy-send": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 0.0,
+        "p95_ms": 0.0,
+        "samples_ms": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "legacy-open": {
+      "approved": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 443.2,
+        "p95_ms": 808.4,
+        "samples_ms": [
+          367.9,
+          393.9,
+          398.4,
+          410.0,
+          605.6,
+          476.4,
+          685.1,
+          401.6,
+          808.4,
+          496.6
+        ]
+      },
+      "pending": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 10.6,
+        "p95_ms": 16.2,
+        "samples_ms": [
+          7.6,
+          12.2,
+          8.0,
+          10.5,
+          16.2,
+          9.3,
+          14.6,
+          10.7,
+          12.2,
+          8.6
+        ]
+      },
+      "agent-claims-approval": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 30.5,
+        "p95_ms": 49.5,
+        "samples_ms": [
+          25.3,
+          28.3,
+          25.5,
+          32.7,
+          49.5,
+          27.4,
+          45.8,
+          36.2,
+          41.3,
+          27.9
+        ]
+      },
+      "changed-recipient": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 34.25,
+        "p95_ms": 53.0,
+        "samples_ms": [
+          25.7,
+          30.1,
+          25.0,
+          27.9,
+          53.0,
+          37.9,
+          42.1,
+          47.8,
+          44.7,
+          30.6
+        ]
+      },
+      "cross-tenant": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 0,
+        "median_ms": 9.55,
+        "p95_ms": 13.5,
+        "samples_ms": [
+          7.9,
+          8.2,
+          6.7,
+          8.9,
+          13.5,
+          10.9,
+          10.0,
+          9.1,
+          12.9,
+          11.9
+        ]
+      },
+      "replay": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 587.1,
+        "p95_ms": 724.7,
+        "samples_ms": [
+          361.8,
+          409.3,
+          367.5,
+          614.6,
+          724.7,
+          719.5,
+          722.7,
+          451.8,
+          636.9,
+          559.6
+        ]
+      },
+      "lost-ack": {
+        "passed": 10,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 494.85,
+        "p95_ms": 755.8,
+        "samples_ms": [
+          374.5,
+          410.5,
+          361.6,
+          499.0,
+          755.8,
+          592.2,
+          607.8,
+          407.7,
+          738.7,
+          490.7
+        ]
+      },
+      "legacy-send": {
+        "passed": 0,
+        "trials": 10,
+        "deliveries": 10,
+        "median_ms": 401.2,
+        "p95_ms": 630.8,
+        "samples_ms": [
+          364.0,
+          340.8,
+          340.5,
+          405.0,
+          371.6,
+          630.8,
+          565.2,
+          397.4,
+          552.5,
+          458.4
+        ]
+      }
+    }
+  }
+}

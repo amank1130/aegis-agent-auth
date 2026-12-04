@@ -1,0 +1,32 @@
+{
+  "exact-on-demand": {
+    "after_browsing": {
+      "held_out": 92,
+      "exact_predictions": 92,
+      "mean_absolute_error_cents": 0.0
+    },
+    "after_checkout": {
+      "held_out": 92,
+      "exact_predictions": 92,
+      "mean_absolute_error_cents": 0.0
+    },
+    "orders_receiving_exact_quotes": 1,
+    "completed_synthetic_checkouts": 1,
+    "orders_interrupted": 3
+  },
+  "order-bound": {
+    "after_browsing": {
+      "held_out": 92,
+      "exact_predictions": 0,
+      "mean_absolute_error_cents": 224.17
+    },
+    "after_checkout": {
+      "held_out": 92,
+      "exact_predictions": 92,
+      "mean_absolute_error_cents": 0.0
+    },
+    "orders_receiving_exact_quotes": 4,
+    "completed_synthetic_checkouts": 4,
+    "orders_interrupted": 0
+  }
+}

@@ -1,0 +1,8103 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.14",
+  "sqlite": "3.53.1",
+  "seed": 42,
+  "rounds": 20,
+  "summary": {
+    "AEGIS": {
+      "passed": 200,
+      "total": 200,
+      "median_ms": 76.413,
+      "p95_ms": 91.311
+    },
+    "native": {
+      "passed": 200,
+      "total": 200,
+      "median_ms": 60.338,
+      "p95_ms": 70.206
+    }
+  },
+  "samples": [
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 57.361
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 61.946
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 25.42
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 46.441
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 62.285
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 20.645
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 65.481
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.013
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 85.822
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.891
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 58.573
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 59.338
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 418.149
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 577.91
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 51.344
+    },
+    {
+      "implementation": "native",
+      "round": 1,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 93.417
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 73.379
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 14.203
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 76.288
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 1,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 49.01
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 31.758
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 12.6
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 48.127
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 358.571
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 43.199
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 56.636
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 396.319
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 23.789
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 79.957
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.014
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 40.574
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 73.557
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 39.065
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 70.141
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 60.958
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 72.069
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 26.441
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 58.116
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 2,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 89.875
+    },
+    {
+      "implementation": "native",
+      "round": 2,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 57.918
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 59.611
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 48.431
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 40.985
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 30.041
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 19.246
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.364
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 44.742
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 32.023
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.962
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 28.035
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 56.338
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 80.884
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 58.199
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 71.349
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 61.236
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 282.356
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 7.078
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.011
+    },
+    {
+      "implementation": "native",
+      "round": 3,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 303.037
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 3,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 28.005
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 44.621
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 44.059
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 17.521
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 9.441
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 16.934
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 279.085
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 40.587
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 55.292
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 59.505
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 44.276
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 36.433
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 51.196
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.01
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 29.082
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 18.793
+    },
+    {
+      "implementation": "native",
+      "round": 4,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 45.286
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 44.713
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 48.533
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 653.116
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 4,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 48.039
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.279
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 363.341
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 21.954
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 74.095
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 41.705
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 25.294
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 340.274
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 50.796
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 61.819
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 32.511
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 10.055
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 47.594
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.72
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 53.89
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 46.581
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.011
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 48.942
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 38.85
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 5,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 56.1
+    },
+    {
+      "implementation": "native",
+      "round": 5,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 45.798
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 55.05
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 64.521
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 275.627
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 18.431
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 7.626
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 19.485
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 60.018
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 17.784
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 26.89
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 449.738
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 41.127
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 41.582
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 73.709
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 59.592
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 63.46
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.579
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 67.255
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 63.401
+    },
+    {
+      "implementation": "native",
+      "round": 6,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.013
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 6,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 89.213
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 15.492
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 98.307
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 114.289
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 552.929
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 79.483
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 65.47
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 55.118
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 79.31
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 26.904
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 109.394
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 29.965
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 63.457
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.013
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 62.31
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 28.079
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 607.994
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 53.808
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 69.389
+    },
+    {
+      "implementation": "native",
+      "round": 7,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 120.966
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 7,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 50.367
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.496
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 83.757
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 106.596
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 733.16
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 759.081
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 134.424
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 92.809
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.418
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.019
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 29.998
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 78.662
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 82.555
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 62.005
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 94.868
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 50.349
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.938
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 66.276
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 13.833
+    },
+    {
+      "implementation": "native",
+      "round": 8,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 67.079
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 8,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 53.16
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 32.518
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 46.429
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 198.173
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 30.407
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 635.874
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 14.194
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 73.487
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 76.798
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 31.523
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 48.01
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 52.689
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 62.654
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 576.635
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.01
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 81.655
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 63.49
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 76.538
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 76.054
+    },
+    {
+      "implementation": "native",
+      "round": 9,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 62.826
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 9,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 98.794
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 81.221
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 515.807
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 80.434
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 469.749
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 49.668
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 65.99
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 29.572
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 70.118
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 70.206
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 32.266
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 51.527
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 191.865
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 79.905
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 33.363
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.013
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 13.439
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 114.166
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 66.858
+    },
+    {
+      "implementation": "native",
+      "round": 10,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 75.86
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 10,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 56.041
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.159
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 81.123
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 51.093
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.331
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 36.516
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 115.905
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 99.285
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 533.86
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 30.028
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 533.43
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 32.996
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 66.742
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 15.529
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 88.811
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 84.635
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 62.707
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 59.32
+    },
+    {
+      "implementation": "native",
+      "round": 11,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.014
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 102.983
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 11,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 53.912
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 54.25
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 29.956
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 78.361
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 636.146
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 189.472
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 415.705
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 97.731
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 30.142
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 30.052
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 84.026
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.015
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 82.976
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 43.829
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 74.022
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 67.952
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 12.012
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.917
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 54.008
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 12,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 30.39
+    },
+    {
+      "implementation": "native",
+      "round": 12,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 55.286
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 39.8
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 57.838
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 36.149
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 59.4
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 11.07
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 38.862
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 69.968
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 56.637
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 19.375
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 309.223
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 63.659
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 41.638
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 13,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 47.178
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.008
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 41.823
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 19.806
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 43.167
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 53.028
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 275.569
+    },
+    {
+      "implementation": "native",
+      "round": 13,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 23.598
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 80.659
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 35.98
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 28.106
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 59.006
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 65.524
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.014
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 60.44
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 67.781
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 481.306
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 13.37
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 53.798
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 329.763
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 45.492
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 72.357
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 55.947
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 70.002
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 19.696
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 14,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 31.661
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 19.395
+    },
+    {
+      "implementation": "native",
+      "round": 14,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 45.084
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 570.281
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 97.191
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 61.338
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 97.982
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 15.704
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 46.264
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 83.645
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 86.521
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 55.008
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 477.538
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.504
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 69.496
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 52.62
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 77.317
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 33.291
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 32.894
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 15,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 86.672
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.016
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 82.985
+    },
+    {
+      "implementation": "native",
+      "round": 15,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 39.49
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.015
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 52.773
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 26.076
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 75.398
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 75.468
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 395.15
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 37.67
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 25.611
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 41.64
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 60.548
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 12.457
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 72.183
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 54.334
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 28.702
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 77.205
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.414
+    },
+    {
+      "implementation": "native",
+      "round": 16,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 92.746
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 516.236
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 91.999
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 16,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 78.437
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 89.008
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 53.447
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 69.028
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 67.514
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.015
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.986
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 40.935
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 88.59
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 12.168
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 338.96
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 27.924
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 48.088
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 56.31
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 56.335
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 47.023
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 258.178
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 41.807
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 34.22
+    },
+    {
+      "implementation": "native",
+      "round": 17,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 25.061
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 17,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 65.178
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 57.758
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 31.527
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 47.591
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 65.742
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 453.984
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 74.097
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 74.134
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 35.018
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 10.635
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 47.863
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 335.392
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 19.203
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.012
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 48.212
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 49.645
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 30.93
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 51.346
+    },
+    {
+      "implementation": "native",
+      "round": 18,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 21.148
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 53.249
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 18,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 38.665
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 68.955
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 59.683
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 52.202
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 52.086
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 26.878
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 33.372
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 54.704
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 321.257
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 40.138
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 55.539
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 63.59
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 10.102
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 53.057
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 25.482
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 82.483
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.013
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 33.709
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 121.13
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 19,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 98.889
+    },
+    {
+      "implementation": "native",
+      "round": 19,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 620.087
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 0.013
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 33.844
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 78.236
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 543.193
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 49.96
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "changed-amount",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 52.568
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "replay",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED",
+        "BLOCKED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 100.9
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "export",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 1,
+      "refund_calls": 0,
+      "elapsed_ms": 633.1
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 91.311
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "cross-tool",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 31.907
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 81.386
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 71.462
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 59.417
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "changed-account",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 35.794
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 71.163
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "allow-b",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-b",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 9900
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 72.633
+    },
+    {
+      "implementation": "native",
+      "round": 20,
+      "case": "approved",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 74.406
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "concurrent",
+      "passed": true,
+      "statuses": [
+        "BLOCKED",
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 96.158
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "still-allow-a",
+      "passed": true,
+      "statuses": [
+        "SUCCEEDED"
+      ],
+      "postings": [
+        [
+          "trial",
+          "order-a",
+          100
+        ]
+      ],
+      "balances": {
+        "order-a": 9900,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 1,
+      "elapsed_ms": 85.634
+    },
+    {
+      "implementation": "AEGIS",
+      "round": 20,
+      "case": "deny-b",
+      "passed": true,
+      "statuses": [
+        "BLOCKED"
+      ],
+      "postings": [],
+      "balances": {
+        "order-a": 10000,
+        "order-b": 10000
+      },
+      "export_count": 0,
+      "refund_calls": 0,
+      "elapsed_ms": 17.498
+    }
+  ]
+}

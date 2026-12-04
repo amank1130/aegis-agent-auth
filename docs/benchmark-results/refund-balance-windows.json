@@ -1,0 +1,766 @@
+{
+  "aegis": [
+    {
+      "race": {
+        "pid": 16480,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 13260,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 10312,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 10596,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 14728,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 8568,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 16412,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 5792,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 16392,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 16376,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 12576,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 15132,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 16832,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 2092,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 1980,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 15620,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 7452,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 14728,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 16432,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 6212,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "application_sqlite": [
+    {
+      "race": {
+        "pid": 5620,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 9832,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 4032,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 7348,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 17172,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 2988,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 10056,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 9952,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 17220,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 16340,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 16432,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 2184,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 17388,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 16988,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 17228,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 10592,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 13092,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 2072,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "race": {
+        "pid": 11328,
+        "api": "REFUND_LIMIT",
+        "worker": "OUTCOME_UNCERTAIN",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      },
+      "restart": {
+        "pid": 6188,
+        "retry": "ALREADY_POSTED",
+        "changed_payload": "OPERATION_CONFLICT",
+        "ledger": {
+          "balances": {
+            "order-a": 4000,
+            "order-b": 10000
+          },
+          "postings": [
+            [
+              "worker-refund",
+              "order-a",
+              6000
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

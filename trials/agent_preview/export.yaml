@@ -1,0 +1,33 @@
+schema_version: 1
+policy_id: agent-preview
+default: DENY
+rules:
+  - id: review-ticket-a
+    effect: REQUIRE_APPROVAL
+    match:
+      agents: [support]
+      scopes: [tenant-a]
+      tools: [exports]
+      actions: [send]
+      resource_kinds: [customer-data]
+      resources: [tenant-a]
+    conditions:
+      - path: /ticket
+        operator: eq
+        value: ticket-a
+  - id: allow-follow-up-to-backup
+    effect: ALLOW
+    match:
+      agents: [support]
+      scopes: [tenant-a]
+      tools: [exports]
+      actions: [send]
+      resource_kinds: [customer-data]
+      resources: [tenant-a]
+    conditions:
+      - path: /ticket
+        operator: eq
+        value: ticket-a2
+      - path: /recipient
+        operator: eq
+        value: backup@example.invalid

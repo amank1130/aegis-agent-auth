@@ -1,0 +1,9 @@
+  - id: reviewed-refund
+    effect: REQUIRE_APPROVAL
+    match:
+      agents: [analyst]
+      scopes: [lab]
+      tools: [refund]
+      actions: [post]
+      resource_kinds: [customer]
+      resources: [customer-a, customer-b]

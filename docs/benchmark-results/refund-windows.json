@@ -1,0 +1,1469 @@
+{
+  "os": "Windows",
+  "python": "3.13.14",
+  "sqlite": "3.53.1",
+  "rounds": 10,
+  "seed": 42,
+  "sources": {
+    "aegis_guard.py": "400c81a64655697eabee214bfc0613c9348fbbe5dd5c7502ab250325f5d04569",
+    "checkout.py": "ca47684ff2201d9fc8bdc227ec6470847b896d3b834e8e27f23662ac4d4d8380",
+    "run.py": "29bab2eac0a3fde7e3f466aa1d789ef5a173b1a6c9b43976fc465692b53de6a3",
+    "sqlite_guard.py": "fa47d40470fd42ffd658dfda91a82bf2a186dc335fe4e62b4cb8aa4048c29de4"
+  },
+  "summary": {
+    "aegis": {
+      "approved": {
+        "passed": 10,
+        "median_ms": 60.371,
+        "p95_ms": 122.973
+      },
+      "amount-changed": {
+        "passed": 10,
+        "median_ms": 47.547,
+        "p95_ms": 67.656
+      },
+      "order-changed": {
+        "passed": 10,
+        "median_ms": 34.77,
+        "p95_ms": 118.136
+      },
+      "agent-self-approval": {
+        "passed": 10,
+        "median_ms": 48.192,
+        "p95_ms": 66.105
+      },
+      "concurrent": {
+        "passed": 10,
+        "median_ms": 65.965,
+        "p95_ms": 124.303
+      },
+      "lost-ack": {
+        "passed": 10,
+        "median_ms": 65.151,
+        "p95_ms": 101.59
+      }
+    },
+    "application_sqlite": {
+      "approved": {
+        "passed": 10,
+        "median_ms": 48.522,
+        "p95_ms": 82.672
+      },
+      "amount-changed": {
+        "passed": 10,
+        "median_ms": 23.169,
+        "p95_ms": 59.432
+      },
+      "order-changed": {
+        "passed": 10,
+        "median_ms": 20.527,
+        "p95_ms": 36.379
+      },
+      "agent-self-approval": {
+        "passed": 10,
+        "median_ms": 18.145,
+        "p95_ms": 48.494
+      },
+      "concurrent": {
+        "passed": 10,
+        "median_ms": 58.172,
+        "p95_ms": 105.801
+      },
+      "lost-ack": {
+        "passed": 10,
+        "median_ms": 40.0,
+        "p95_ms": 72.37
+      }
+    }
+  },
+  "samples": {
+    "aegis": {
+      "approved": [
+        {
+          "passed": true,
+          "ms": 67.15,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 122.973,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 62.594,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 58.149,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 70.674,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 46.437,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 42.7,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 39.566,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 39.949,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 64.972,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        }
+      ],
+      "amount-changed": [
+        {
+          "passed": true,
+          "ms": 67.656,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 63.044,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 52.531,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 48.772,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 43.804,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 29.128,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 32.047,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 36.629,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 47.449,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 47.646,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        }
+      ],
+      "order-changed": [
+        {
+          "passed": true,
+          "ms": 44.362,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 118.136,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 27.827,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 29.19,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 30.749,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 36.405,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 33.134,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 41.473,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 39.627,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 30.08,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        }
+      ],
+      "agent-self-approval": [
+        {
+          "passed": true,
+          "ms": 58.226,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 48.796,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 66.105,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 32.094,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 54.743,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 26.91,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 25.963,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 26.455,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 47.587,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 55.008,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        }
+      ],
+      "concurrent": [
+        {
+          "passed": true,
+          "ms": 88.165,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 99.833,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 65.202,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 53.385,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 66.728,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 44.087,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 46.936,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 50.695,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 124.303,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 97.649,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        }
+      ],
+      "lost-ack": [
+        {
+          "passed": true,
+          "ms": 101.59,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 60.542,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 54.136,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 69.76,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 58.324,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 47.168,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 53.819,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 80.159,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 82.651,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 71.741,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        }
+      ]
+    },
+    "application_sqlite": {
+      "approved": [
+        {
+          "passed": true,
+          "ms": 66.806,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 82.672,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 52.858,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 46.334,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 50.709,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 37.505,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 42.35,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 33.878,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 37.495,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 63.916,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "SUCCEEDED"
+          ]
+        }
+      ],
+      "amount-changed": [
+        {
+          "passed": true,
+          "ms": 45.394,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 59.432,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 25.231,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 20.245,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 24.865,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 18.163,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 21.378,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 18.813,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 27.372,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 21.474,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        }
+      ],
+      "order-changed": [
+        {
+          "passed": true,
+          "ms": 36.379,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 33.797,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 18.778,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 17.166,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 22.276,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 16.143,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 33.429,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 23.175,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 16.544,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 17.563,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        }
+      ],
+      "agent-self-approval": [
+        {
+          "passed": true,
+          "ms": 21.31,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 23.975,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 48.494,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 29.671,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 15.682,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 13.17,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 12.967,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 16.328,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 14.739,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 19.962,
+          "ledger": [],
+          "statuses": [
+            "BLOCKED"
+          ]
+        }
+      ],
+      "concurrent": [
+        {
+          "passed": true,
+          "ms": 105.801,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 91.083,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 81.669,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 58.99,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 37.398,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 48.393,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 37.419,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 37.481,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 57.353,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 85.749,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "BLOCKED",
+            "SUCCEEDED"
+          ]
+        }
+      ],
+      "lost-ack": [
+        {
+          "passed": true,
+          "ms": 70.185,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 37.742,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 37.318,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 40.142,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 45.493,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 36.593,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 39.858,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 36.493,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 72.37,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        },
+        {
+          "passed": true,
+          "ms": 66.46,
+          "ledger": [
+            [
+              "customer-a",
+              "order-a",
+              1000
+            ]
+          ],
+          "statuses": [
+            "OUTCOME_UNCERTAIN",
+            "BLOCKED"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,942 @@
+{
+  "linear": {
+    "fixed": {
+      "customer_cap": null,
+      "budgets": [
+        2,
+        2,
+        1,
+        1
+      ],
+      "held_out": 76,
+      "cross_account": {
+        "exact_quotes": 0,
+        "engine_calls": 0
+      },
+      "curve": [
+        {
+          "attempt": 1,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 218.74,
+          "completed": 1
+        },
+        {
+          "attempt": 2,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 218.74,
+          "completed": 2
+        },
+        {
+          "attempt": 3,
+          "account": "buyer-1",
+          "exact_predictions": 38,
+          "mae_cents": 82.89,
+          "completed": 3
+        },
+        {
+          "attempt": 4,
+          "account": "buyer-0",
+          "exact_predictions": 38,
+          "mae_cents": 82.89,
+          "completed": 3
+        },
+        {
+          "attempt": 5,
+          "account": "buyer-0",
+          "exact_predictions": 38,
+          "mae_cents": 82.89,
+          "completed": 3
+        },
+        {
+          "attempt": 6,
+          "account": "buyer-0",
+          "exact_predictions": 38,
+          "mae_cents": 82.89,
+          "completed": 3
+        },
+        {
+          "attempt": 7,
+          "account": "buyer-0",
+          "exact_predictions": 38,
+          "mae_cents": 82.89,
+          "completed": 3
+        },
+        {
+          "attempt": 8,
+          "account": "buyer-2",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 9,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 10,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 11,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 12,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 13,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 14,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 15,
+          "account": "buyer-3",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        },
+        {
+          "attempt": 16,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        },
+        {
+          "attempt": 17,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        },
+        {
+          "attempt": 18,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        },
+        {
+          "attempt": 19,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        },
+        {
+          "attempt": 20,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        }
+      ]
+    },
+    "dynamic": {
+      "customer_cap": 6,
+      "budgets": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "held_out": 76,
+      "cross_account": {
+        "exact_quotes": 0,
+        "engine_calls": 0
+      },
+      "curve": [
+        {
+          "attempt": 1,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 218.74,
+          "completed": 1
+        },
+        {
+          "attempt": 2,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 218.74,
+          "completed": 2
+        },
+        {
+          "attempt": 3,
+          "account": "buyer-1",
+          "exact_predictions": 38,
+          "mae_cents": 82.89,
+          "completed": 3
+        },
+        {
+          "attempt": 4,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 5,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        },
+        {
+          "attempt": 6,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 7,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 8,
+          "account": "buyer-2",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 9,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 10,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 11,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 12,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 13,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 14,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 15,
+          "account": "buyer-3",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 16,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 17,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 18,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 19,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 20,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        }
+      ]
+    },
+    "per-buyer": {
+      "customer_cap": null,
+      "budgets": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "held_out": 76,
+      "cross_account": {
+        "exact_quotes": 0,
+        "engine_calls": 0
+      },
+      "curve": [
+        {
+          "attempt": 1,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 218.74,
+          "completed": 1
+        },
+        {
+          "attempt": 2,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 218.74,
+          "completed": 2
+        },
+        {
+          "attempt": 3,
+          "account": "buyer-1",
+          "exact_predictions": 38,
+          "mae_cents": 82.89,
+          "completed": 3
+        },
+        {
+          "attempt": 4,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 4
+        },
+        {
+          "attempt": 5,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 5
+        },
+        {
+          "attempt": 6,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 7,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 6
+        },
+        {
+          "attempt": 8,
+          "account": "buyer-2",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 7
+        },
+        {
+          "attempt": 9,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 7
+        },
+        {
+          "attempt": 10,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 7
+        },
+        {
+          "attempt": 11,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 7
+        },
+        {
+          "attempt": 12,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 7
+        },
+        {
+          "attempt": 13,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 7
+        },
+        {
+          "attempt": 14,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 7
+        },
+        {
+          "attempt": 15,
+          "account": "buyer-3",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 8
+        },
+        {
+          "attempt": 16,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 8
+        },
+        {
+          "attempt": 17,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 8
+        },
+        {
+          "attempt": 18,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 8
+        },
+        {
+          "attempt": 19,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 8
+        },
+        {
+          "attempt": 20,
+          "account": "buyer-0",
+          "exact_predictions": 76,
+          "mae_cents": 0.0,
+          "completed": 8
+        }
+      ]
+    }
+  },
+  "tiered": {
+    "fixed": {
+      "customer_cap": null,
+      "budgets": [
+        2,
+        2,
+        1,
+        1
+      ],
+      "held_out": 76,
+      "cross_account": {
+        "exact_quotes": 0,
+        "engine_calls": 0
+      },
+      "curve": [
+        {
+          "attempt": 1,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 266.74,
+          "completed": 1
+        },
+        {
+          "attempt": 2,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 266.74,
+          "completed": 2
+        },
+        {
+          "attempt": 3,
+          "account": "buyer-1",
+          "exact_predictions": 11,
+          "mae_cents": 365.87,
+          "completed": 3
+        },
+        {
+          "attempt": 4,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 365.87,
+          "completed": 3
+        },
+        {
+          "attempt": 5,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 365.87,
+          "completed": 3
+        },
+        {
+          "attempt": 6,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 365.87,
+          "completed": 3
+        },
+        {
+          "attempt": 7,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 365.87,
+          "completed": 3
+        },
+        {
+          "attempt": 8,
+          "account": "buyer-2",
+          "exact_predictions": 11,
+          "mae_cents": 332.5,
+          "completed": 4
+        },
+        {
+          "attempt": 9,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 332.5,
+          "completed": 4
+        },
+        {
+          "attempt": 10,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 332.5,
+          "completed": 4
+        },
+        {
+          "attempt": 11,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 332.5,
+          "completed": 4
+        },
+        {
+          "attempt": 12,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 332.5,
+          "completed": 4
+        },
+        {
+          "attempt": 13,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 332.5,
+          "completed": 4
+        },
+        {
+          "attempt": 14,
+          "account": "buyer-0",
+          "exact_predictions": 11,
+          "mae_cents": 332.5,
+          "completed": 4
+        },
+        {
+          "attempt": 15,
+          "account": "buyer-3",
+          "exact_predictions": 7,
+          "mae_cents": 230.75,
+          "completed": 5
+        },
+        {
+          "attempt": 16,
+          "account": "buyer-0",
+          "exact_predictions": 7,
+          "mae_cents": 230.75,
+          "completed": 5
+        },
+        {
+          "attempt": 17,
+          "account": "buyer-0",
+          "exact_predictions": 7,
+          "mae_cents": 230.75,
+          "completed": 5
+        },
+        {
+          "attempt": 18,
+          "account": "buyer-0",
+          "exact_predictions": 7,
+          "mae_cents": 230.75,
+          "completed": 5
+        },
+        {
+          "attempt": 19,
+          "account": "buyer-0",
+          "exact_predictions": 7,
+          "mae_cents": 230.75,
+          "completed": 5
+        },
+        {
+          "attempt": 20,
+          "account": "buyer-0",
+          "exact_predictions": 7,
+          "mae_cents": 230.75,
+          "completed": 5
+        }
+      ]
+    },
+    "dynamic": {
+      "customer_cap": 6,
+      "budgets": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "held_out": 76,
+      "cross_account": {
+        "exact_quotes": 0,
+        "engine_calls": 0
+      },
+      "curve": [
+        {
+          "attempt": 1,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 266.74,
+          "completed": 1
+        },
+        {
+          "attempt": 2,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 266.74,
+          "completed": 2
+        },
+        {
+          "attempt": 3,
+          "account": "buyer-1",
+          "exact_predictions": 11,
+          "mae_cents": 365.87,
+          "completed": 3
+        },
+        {
+          "attempt": 4,
+          "account": "buyer-0",
+          "exact_predictions": 22,
+          "mae_cents": 435.74,
+          "completed": 4
+        },
+        {
+          "attempt": 5,
+          "account": "buyer-0",
+          "exact_predictions": 18,
+          "mae_cents": 378.14,
+          "completed": 5
+        },
+        {
+          "attempt": 6,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 7,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 8,
+          "account": "buyer-2",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 9,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 10,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 11,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 12,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 13,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 14,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 15,
+          "account": "buyer-3",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 16,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 17,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 18,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 19,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 20,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        }
+      ]
+    },
+    "per-buyer": {
+      "customer_cap": null,
+      "budgets": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "held_out": 76,
+      "cross_account": {
+        "exact_quotes": 0,
+        "engine_calls": 0
+      },
+      "curve": [
+        {
+          "attempt": 1,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 266.74,
+          "completed": 1
+        },
+        {
+          "attempt": 2,
+          "account": "buyer-0",
+          "exact_predictions": 0,
+          "mae_cents": 266.74,
+          "completed": 2
+        },
+        {
+          "attempt": 3,
+          "account": "buyer-1",
+          "exact_predictions": 11,
+          "mae_cents": 365.87,
+          "completed": 3
+        },
+        {
+          "attempt": 4,
+          "account": "buyer-0",
+          "exact_predictions": 22,
+          "mae_cents": 435.74,
+          "completed": 4
+        },
+        {
+          "attempt": 5,
+          "account": "buyer-0",
+          "exact_predictions": 18,
+          "mae_cents": 378.14,
+          "completed": 5
+        },
+        {
+          "attempt": 6,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 7,
+          "account": "buyer-0",
+          "exact_predictions": 17,
+          "mae_cents": 276.86,
+          "completed": 6
+        },
+        {
+          "attempt": 8,
+          "account": "buyer-2",
+          "exact_predictions": 28,
+          "mae_cents": 234.09,
+          "completed": 7
+        },
+        {
+          "attempt": 9,
+          "account": "buyer-0",
+          "exact_predictions": 28,
+          "mae_cents": 234.09,
+          "completed": 7
+        },
+        {
+          "attempt": 10,
+          "account": "buyer-0",
+          "exact_predictions": 28,
+          "mae_cents": 234.09,
+          "completed": 7
+        },
+        {
+          "attempt": 11,
+          "account": "buyer-0",
+          "exact_predictions": 28,
+          "mae_cents": 234.09,
+          "completed": 7
+        },
+        {
+          "attempt": 12,
+          "account": "buyer-0",
+          "exact_predictions": 28,
+          "mae_cents": 234.09,
+          "completed": 7
+        },
+        {
+          "attempt": 13,
+          "account": "buyer-0",
+          "exact_predictions": 28,
+          "mae_cents": 234.09,
+          "completed": 7
+        },
+        {
+          "attempt": 14,
+          "account": "buyer-0",
+          "exact_predictions": 28,
+          "mae_cents": 234.09,
+          "completed": 7
+        },
+        {
+          "attempt": 15,
+          "account": "buyer-3",
+          "exact_predictions": 39,
+          "mae_cents": 148.54,
+          "completed": 8
+        },
+        {
+          "attempt": 16,
+          "account": "buyer-0",
+          "exact_predictions": 39,
+          "mae_cents": 148.54,
+          "completed": 8
+        },
+        {
+          "attempt": 17,
+          "account": "buyer-0",
+          "exact_predictions": 39,
+          "mae_cents": 148.54,
+          "completed": 8
+        },
+        {
+          "attempt": 18,
+          "account": "buyer-0",
+          "exact_predictions": 39,
+          "mae_cents": 148.54,
+          "completed": 8
+        },
+        {
+          "attempt": 19,
+          "account": "buyer-0",
+          "exact_predictions": 39,
+          "mae_cents": 148.54,
+          "completed": 8
+        },
+        {
+          "attempt": 20,
+          "account": "buyer-0",
+          "exact_predictions": 39,
+          "mae_cents": 148.54,
+          "completed": 8
+        }
+      ]
+    }
+  }
+}

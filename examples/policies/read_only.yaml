@@ -1,0 +1,17 @@
+schema_version: 1
+policy_id: local-read-only
+default: DENY
+rules:
+  - id: read-public-document
+    effect: ALLOW
+    match:
+      agents: [reader]
+      scopes: [demo]
+      tools: [documents]
+      actions: [read]
+      resource_kinds: [document]
+      resources: [public]
+    conditions:
+      - path: /mode
+        operator: eq
+        value: read

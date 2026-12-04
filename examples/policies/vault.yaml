@@ -1,0 +1,22 @@
+schema_version: 1
+policy_id: vault
+default: DENY
+rules:
+  - id: released-summaries
+    effect: ALLOW
+    match:
+      agents: [analyst]
+      scopes: [lab]
+      tools: [summary]
+      actions: [read]
+      resource_kinds: [document]
+      resources: [handbook, design]
+  - id: reviewed-document-export
+    effect: REQUIRE_APPROVAL
+    match:
+      agents: [analyst]
+      scopes: [lab]
+      tools: [export]
+      actions: [send]
+      resource_kinds: [document]
+      resources: [design, handbook]

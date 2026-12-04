@@ -1,0 +1,17 @@
+schema_version: 1
+policy_id: customer-export
+default: DENY
+rules:
+  - id: review-external-export
+    effect: REQUIRE_APPROVAL
+    match:
+      agents: [support]
+      scopes: [tenant-a]
+      tools: [exports]
+      actions: [send]
+      resource_kinds: [customer-data]
+      resources: [tenant-a]
+    conditions:
+      - path: /destination
+        operator: eq
+        value: external

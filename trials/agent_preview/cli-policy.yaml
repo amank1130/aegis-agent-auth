@@ -1,0 +1,22 @@
+schema_version: 1
+policy_id: cli-rehearsal
+default: DENY
+rules:
+  - id: public-page
+    effect: ALLOW
+    match:
+      agents: [reader]
+      scopes: [trial]
+      tools: [page]
+      actions: [read]
+      resource_kinds: [page]
+      resources: [public]
+  - id: reviewed-page
+    effect: REQUIRE_APPROVAL
+    match:
+      agents: [reader]
+      scopes: [trial]
+      tools: [page]
+      actions: [read]
+      resource_kinds: [page]
+      resources: [review]
