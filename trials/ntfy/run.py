@@ -12,7 +12,9 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from statistics import median
 from threading import Thread
+from time import perf_counter_ns
 
 from ntfy import cli
 from ntfy_trial_host import Host
@@ -21,6 +23,11 @@ from aegis import ApprovalReview
 
 
 def main():
+    def restrict_connections(event, args):
+        if event == "socket.connect" and args[1][0] != "127.0.0.1":
+            raise PermissionError("Trial connections must use IPv4 loopback")
+
+    sys.addaudithook(restrict_connections)
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["baseline", "guarded"])
     parser.add_argument("--workdir", type=Path, help=argparse.SUPPRESS)
@@ -92,11 +99,32 @@ def main():
                 return [*flags, "--config", str(config), "--title", "Trial", *tail]
 
             expected = ("/primary", "Trial", "Synthetic ticket")
+
+            def measure(prepare):
+                elapsed = []
+                for index in range(11):
+                    send = prepare(index)
+                    before = len(received)
+                    start = perf_counter_ns()
+                    status = send()
+                    duration = perf_counter_ns() - start
+                    assert status == 0 and received[before:] == [expected]
+                    if index:
+                        elapsed.append(duration / 1_000_000)
+                print(f"{args.mode}: median {median(elapsed):.3f} ms over 10 sends")
+
             if args.mode == "baseline":
                 assert cli.main(argv()) == 0 and received == [expected]
                 assert cli.main(argv(alternate=True)) == 0 and len(received) == 2
                 assert received[-1][:2] == expected[:2] and "synthetic-job" in received[-1][2]
                 print("Baseline: send 1; completion formatter 1")
+                if os.getenv("AEGIS_TRIAL_TIMING") == "1":
+
+                    def prepare_baseline(index):
+                        arguments = argv()
+                        return lambda: cli.main(arguments)
+
+                    measure(prepare_baseline)
                 return
             host = Host(directory, origin, password)
 
@@ -192,6 +220,15 @@ def main():
                 "Guarded: rejection 0; changed topic 0; unapproved completion 0; "
                 "missing host 0; approved 1; replay 0 additional"
             )
+            if os.getenv("AEGIS_TRIAL_TIMING") == "1":
+
+                def prepare_guarded(index):
+                    operation = f"timed-{index}"
+                    reference = grant(operation, True)
+                    arguments = argv()
+                    return lambda: host.invoke(cli.main, arguments, operation, reference)[0]
+
+                measure(prepare_guarded)
         finally:
             server.shutdown()
             thread.join()

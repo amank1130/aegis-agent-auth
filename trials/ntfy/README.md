@@ -1,5 +1,33 @@
 # ntfy integration trial
 
+## December 2026 reproducibility run
+
+The public quickstart at commit `ef440269ef622c442ef2f6220a34ba5c008c7ca1`
+installed in a fresh Windows Python 3.13.14 environment using cached dependency
+wheels and a short temporary directory. The receiver showed zero deliveries
+for the other tenant and pending approval, one after approval and one after replay.
+
+To repeat the timing trial, follow **Reproduce on Windows** below and set
+`$env:AEGIS_TRIAL_TIMING="1"` before running both commands. Run the baseline
+before applying the dispatcher patch. Each mode warms up once and times ten
+successful interactive sends to an IPv4 loopback receiver. Every sample checks
+the exact payload and one new delivery. Timing covers CLI entry through return
+and excludes argument preparation, approval issuance and human review time.
+
+| Windows local send | Median |
+| --- | ---: |
+| Unmodified ntfy | 15.353 ms |
+| Guarded ntfy | 63.828 ms |
+| Difference between medians | 48.475 ms |
+
+This single-machine run uses the pinned upstream revision below and the AEGIS
+development checkout. The measured difference includes the guarded connector,
+authorization and local persistence. Interactive and background routes each
+recorded zero deliveries while pending, zero after a recipient change, one for
+the approved payload and zero additional deliveries on replay. Rejection and
+missing host context also produced zero deliveries. The receiver here is a
+synthetic HTTP service. Timing varies with machine load and storage.
+
 On Windows with Python 3.13.14, an independent loopback HTTP receiver accepted
 one approved notification from a patched copy of the Python ntfy client. The
 receiver verified the synthetic credential and captured the exact topic, title,
