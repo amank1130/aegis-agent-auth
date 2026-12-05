@@ -99,6 +99,7 @@ def main():
                 return [*flags, "--config", str(config), "--title", "Trial", *tail]
 
             expected = ("/primary", "Trial", "Synthetic ticket")
+
             def measure(prepare):
                 elapsed = []
                 for index in range(11):
@@ -118,6 +119,7 @@ def main():
                 assert received[-1][:2] == expected[:2] and "synthetic-job" in received[-1][2]
                 print("Baseline: send 1; completion formatter 1")
                 if os.getenv("AEGIS_TRIAL_TIMING") == "1":
+
                     def prepare_baseline(index):
                         arguments = argv()
                         return lambda: cli.main(arguments)
@@ -219,6 +221,7 @@ def main():
                 "missing host 0; approved 1; replay 0 additional"
             )
             if os.getenv("AEGIS_TRIAL_TIMING") == "1":
+
                 def prepare_guarded(index):
                     operation = f"timed-{index}"
                     reference = grant(operation, True)
