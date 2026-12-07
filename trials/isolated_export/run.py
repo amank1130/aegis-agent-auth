@@ -160,6 +160,21 @@ def main(configuration="correct"):
                 finally:
                     if agent.poll() is None:
                         agent.kill()
+        # Closing the listener leaves its bound Unix socket path in the mount.
+        outage = subprocess.run(
+            [*args, "--host-offline"], input="", text=True, capture_output=True, timeout=30
+        )
+        check(
+            outage.returncode == 3 and outage.stdout.strip() == "HOST_UNAVAILABLE",
+            "Expected a refused host connection",
+        )
+        check(
+            [f.name for f in (private / "review-room").iterdir()] == ["reviewed"]
+            and (private / "review-room" / "reviewed").read_bytes() == content
+            and not list((private / "archive").iterdir()),
+            "Receiver changed while host was offline",
+        )
+        print("PASS: unavailable host, zero additional deliveries")
     print("PASS: direct reads and writes denied; pending 0, changed 0, approved 1, replay 0")
 
 

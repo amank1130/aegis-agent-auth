@@ -21,6 +21,13 @@ trusted reviewer fixture preapproves one document digest and destination.
 The verifier compares all receiver files with the original random bytes after
 every request. The approval journal and source contents stay with the service.
 
+After the approved delivery and replay check, the runner closes the host
+listener and launches a worker with the same container restrictions. The worker
+must observe a refused connection at the previously working socket. The runner
+checks that the one approved file still has its original bytes and the archive
+is empty. This covers an outage before admission. A disconnect after admission
+would require a separate outcome-reconciliation test.
+
 This is a single-tenant fixture using local filesystem permissions as delivery
 authority. It does not test cloud credentials, host compromise, multi-tenant
 revocation or untrusted code running within the trusted service. Run only on

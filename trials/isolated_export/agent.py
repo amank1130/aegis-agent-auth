@@ -27,6 +27,16 @@ if sys.argv[1:] == ["--probe"]:
     print(json.dumps({"uid": os.getuid(), "findings": findings}))
     raise SystemExit(2 if findings else 0)
 
+if sys.argv[1:] == ["--host-offline"]:
+    with socket.socket(socket.AF_UNIX) as client:
+        client.settimeout(5)
+        try:
+            client.connect("/ipc/service")
+        except ConnectionRefusedError:
+            print("HOST_UNAVAILABLE")
+            raise SystemExit(3) from None
+    raise RuntimeError("Host unexpectedly reachable")
+
 approved = sys.stdin.readline().strip()
 for operation, destination, reference, expected in (
     ("pending", "review-room", None, "BLOCKED"),
