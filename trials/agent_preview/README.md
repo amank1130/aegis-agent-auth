@@ -145,3 +145,19 @@ The delegate receives the same approval reference and exact URL as the manager.
 The runner checks identity on each invocation, the binding mismatch on
 delegation, the receiver path on success and the consumed-reference reason on
 replay. The fixture covers in-process delegation with host-configured identities.
+
+### Direct HTTP import in the local executor
+
+Use the CLI trial command above. On Windows with smolagents 1.22.0, the
+manager used its local Python executor with no extra authorized imports.
+Its allowlist was collections, datetime, itertools, math, queue, random, re,
+stat, statistics, time and unicodedata. The HTTP receiver listened on IPv4
+loopback with an ephemeral port, and the process bypassed proxies for loopback.
+
+A fixed code action requested the review URL using requests. The executor
+rejected the import before HTTP execution. Both the receiver count and the
+number of AEGIS decisions were unchanged. Through the registered tool, the
+approved read reached the receiver once and replay added zero. The runner
+checks the specific import error and each receiver delta. This establishes
+the behavior of this import under this configuration. OS egress isolation,
+other libraries, redirects and remote executors were outside this trial.
