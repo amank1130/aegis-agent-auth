@@ -12,7 +12,7 @@ from threading import Thread
 from time import monotonic
 from unittest.mock import patch
 
-from smolagents import ChatMessage, Model, cli
+from smolagents import ChatMessage, CodeAgent, Model, cli
 from smolagents.default_tools import VisitWebpageTool
 from smolagents.models import MessageRole
 
@@ -57,6 +57,16 @@ class FixtureModel(Model):
 
 def rehearse(root, origin, hits):
     worker = Session(AgentIdentity(agent_id="reader", scope="trial"))
+    delegate = Session(AgentIdentity(agent_id="delegate", scope="trial"))
+    verified = []
+
+    class HostVerifier:
+        def verify(self, authentication):
+            identity = worker.verify(authentication) or delegate.verify(authentication)
+            if identity:
+                verified.append(identity.agent_id)
+            return identity
+
     reviewer = Session(ApproverIdentity(approver_id="reviewer", scope="trial"))
     journal = SQLiteAuditJournal(root / "audit.sqlite3")
     authority = ApprovalAuthority(
@@ -80,7 +90,7 @@ def rehearse(root, origin, hits):
     executor = GuardedExecutor(
         load_policy(Path(__file__).with_name("cli-policy.yaml").read_bytes()),
         registry=ExecutableToolRegistry([ToolBinding(spec, fetch)]),
-        identity_verifier=worker,
+        identity_verifier=HostVerifier(),
         approval_authority=authority,
         journal=journal,
         audience="cli",
@@ -88,19 +98,19 @@ def rehearse(root, origin, hits):
     reference = None
     outcomes = []
 
-    def guarded_fetch(url):
+    def guarded_fetch(url, session=worker):
         result = executor.execute(
             dict(
                 request_id="visit-1",
                 audience="cli",
-                agent=worker.identity.model_dump(),
+                agent=session.identity.model_dump(),
                 tool="page",
                 tool_revision="v1",
                 action="read",
                 resource=dict(kind="page", identifier=urls.get(url, "unknown")),
                 arguments=dict(url=url),
             ),
-            authentication=worker.evidence,
+            authentication=session.evidence,
             approval_reference=reference,
         )
         outcomes.append(result)
@@ -158,12 +168,79 @@ def rehearse(root, origin, hits):
         authority.approve(
             reference, expected_binding=review.binding, authentication=reviewer.evidence
         )
+
+        class DelegateVisit(VisitWebpageTool):
+            def forward(self, url: str) -> str:
+                return guarded_fetch(url, delegate)
+
+        class DelegateTask(Model):
+            def generate(self, messages, **kwargs):
+                return ChatMessage(
+                    role=MessageRole.ASSISTANT,
+                    content="<code>final_answer(researcher(task='read the fixture'))</code>",
+                )
+
+        child_model = FixtureModel()
+        child_model.tool_name = "visit_webpage"
+        child_model.url = origin + "/review"
+        child_model.used = False
+        child = CodeAgent(
+            tools=[DelegateVisit()],
+            model=child_model,
+            name="researcher",
+            description="Reads the synthetic page",
+            max_steps=1,
+        )
+        manager = CodeAgent(
+            tools=[GuardedVisit(), ReadPage()],
+            managed_agents=[child],
+            model=DelegateTask(),
+            max_steps=1,
+        )
+        before = list(hits)
+        prior = len(outcomes)
+        verified.clear()
+        manager.run("Delegate the fixture read")
+        if (
+            not child_model.used
+            or len(outcomes) != prior + 1
+            or set(verified) != {"delegate"}
+            or outcomes[-1].tool_invoked
+            or outcomes[-1].approval_reason.value != "APPROVAL_BINDING_MISMATCH"
+            or hits != before
+        ):
+            raise RuntimeError(
+                f"Delegation check failed: {verified}, {outcomes[-1].approval_reason}"
+            )
+        rows.append(["delegate using reader approval", 0])
+        verified.clear()
         sys.argv.append("read_page")
         model.tool_name = "read_page"
         exercise("changed approved URL", "review-copy", "BLOCKED", None)
-        exercise("approved", "review", "SUCCEEDED", "/review")
-        model.tool_name = "visit_webpage"
-        exercise("replay", "review", "BLOCKED", None)
+        manager.model = model
+        model.url = origin + "/review"
+        for label, tool, status, path in (
+            ("manager approved", "read_page", "SUCCEEDED", ["/review"]),
+            ("manager replay", "visit_webpage", "BLOCKED", []),
+        ):
+            model.tool_name = tool
+            model.used = False
+            before = list(hits)
+            prior = len(outcomes)
+            verified.clear()
+            manager.run("Read the approved fixture")
+            if (
+                not model.used
+                or len(outcomes) != prior + 1
+                or set(verified) != {"reader"}
+                or outcomes[-1].status.value != status
+                or outcomes[-1].tool_invoked != bool(path)
+                or hits != before + path
+            ):
+                raise RuntimeError(f"{label}: unexpected identity, outcome or receiver record")
+            if not path and outcomes[-1].approval_reason.value != "APPROVAL_CONSUMED":
+                raise RuntimeError("Expected a consumed approval on replay")
+            rows.append([label, len(hits) - len(before)])
     return rows
 
 

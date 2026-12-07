@@ -5,7 +5,7 @@ rules:
   - id: public-page
     effect: ALLOW
     match:
-      agents: [reader]
+      agents: [reader, delegate]
       scopes: [trial]
       tools: [page]
       actions: [read]
@@ -14,7 +14,7 @@ rules:
   - id: reviewed-page
     effect: REQUIRE_APPROVAL
     match:
-      agents: [reader]
+      agents: [reader, delegate]
       scopes: [trial]
       tools: [page]
       actions: [read]
