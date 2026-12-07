@@ -111,3 +111,20 @@ $env:HF_HUB_OFFLINE = "1"
 $env:HF_HUB_DISABLE_TELEMETRY = "1"
 & $python -I trials/agent_preview/cli_retrofit.py
 ~~~
+
+### Two tools sharing one fetch operation
+
+Run the CLI trial above with smolagents 1.22.0. Both registered tool names call
+the same guarded function and use the same page/read authorization contract.
+The local receiver recorded these additional HTTP requests in sequence.
+
+| CLI tool and attempt | New requests |
+| --- | ---: |
+| visit_webpage, awaiting approval | 0 |
+| read_page, changed URL after approval | 0 |
+| read_page, exact approved URL | 1 |
+| visit_webpage, replay | 0 |
+
+The unguarded control and explicit allow each reached the receiver once.
+Default deny produced zero requests. This trial covers these two registered
+routes. Direct imports, managed agents and remote executors require separate tests.

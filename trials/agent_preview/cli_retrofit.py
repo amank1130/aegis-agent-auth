@@ -51,7 +51,7 @@ class FixtureModel(Model):
         self.used = True
         return ChatMessage(
             role=MessageRole.ASSISTANT,
-            content=f"<code>final_answer(visit_webpage(url={self.url!r}))</code>",
+            content=f"<code>final_answer({self.tool_name}(url={self.url!r}))</code>",
         )
 
 
@@ -88,29 +88,36 @@ def rehearse(root, origin, hits):
     reference = None
     outcomes = []
 
+    def guarded_fetch(url):
+        result = executor.execute(
+            dict(
+                request_id="visit-1",
+                audience="cli",
+                agent=worker.identity.model_dump(),
+                tool="page",
+                tool_revision="v1",
+                action="read",
+                resource=dict(kind="page", identifier=urls.get(url, "unknown")),
+                arguments=dict(url=url),
+            ),
+            authentication=worker.evidence,
+            approval_reference=reference,
+        )
+        outcomes.append(result)
+        return result.output if result.status.value == "SUCCEEDED" else result.status.value
+
     class GuardedVisit(VisitWebpageTool):
         def forward(self, url: str) -> str:
-            result = executor.execute(
-                dict(
-                    request_id="visit-1",
-                    audience="cli",
-                    agent=worker.identity.model_dump(),
-                    tool="page",
-                    tool_revision="v1",
-                    action="read",
-                    resource=dict(kind="page", identifier=urls.get(url, "unknown")),
-                    arguments=dict(url=url),
-                ),
-                authentication=worker.evidence,
-                approval_reference=reference,
-            )
-            outcomes.append(result)
-            return result.output if result.status.value == "SUCCEEDED" else result.status.value
+            return guarded_fetch(url)
+
+    class ReadPage(GuardedVisit):
+        name = "read_page"
 
     entry = next(
         ep for ep in entry_points(group="console_scripts") if ep.value == "smolagents.cli:main"
     )
     model = FixtureModel()
+    model.tool_name = "visit_webpage"
     rows = []
 
     def exercise(label, page, expected_status, expected_path):
@@ -137,7 +144,9 @@ def rehearse(root, origin, hits):
         stack.enter_context(patch.object(cli, "load_dotenv", return_value=False))
         exercise("upstream control", "review", None, "/review")
         stack.enter_context(
-            patch.dict(cli.TOOL_MAPPING, {"visit_webpage": GuardedVisit}, clear=True)
+            patch.dict(
+                cli.TOOL_MAPPING, {"visit_webpage": GuardedVisit, "read_page": ReadPage}, clear=True
+            )
         )
         exercise("explicit allow", "public", "SUCCEEDED", "/public")
         exercise("default deny", "other", "BLOCKED", None)
@@ -149,8 +158,11 @@ def rehearse(root, origin, hits):
         authority.approve(
             reference, expected_binding=review.binding, authentication=reviewer.evidence
         )
+        sys.argv.append("read_page")
+        model.tool_name = "read_page"
         exercise("changed approved URL", "review-copy", "BLOCKED", None)
         exercise("approved", "review", "SUCCEEDED", "/review")
+        model.tool_name = "visit_webpage"
         exercise("replay", "review", "BLOCKED", None)
     return rows
 
