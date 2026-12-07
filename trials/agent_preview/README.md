@@ -128,3 +128,20 @@ The local receiver recorded these additional HTTP requests in sequence.
 The unguarded control and explicit allow each reached the receiver once.
 Default deny produced zero requests. This trial covers these two registered
 routes. Direct imports, managed agents and remote executors require separate tests.
+
+### Manager approval across delegation
+
+The CLI trial above also runs a local smolagents 1.22.0 CodeAgent with a
+registered managed agent. The host supplies separate synthetic identity
+evidence to their tools. Both identities require approval for the review URL.
+The delegate receives the same approval reference and exact URL as the manager.
+
+| Attempt | Identity verified by host | Additional receiver requests |
+| --- | --- | ---: |
+| Managed agent tries the manager approval | delegate | 0 |
+| Manager executes the approved read | reader | 1 |
+| Manager reuses the consumed approval | reader | 0 |
+
+The runner checks identity on each invocation, the binding mismatch on
+delegation, the receiver path on success and the consumed-reference reason on
+replay. The fixture covers in-process delegation with host-configured identities.
