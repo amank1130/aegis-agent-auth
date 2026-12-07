@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from smolagents import ChatMessage, CodeAgent, Model, cli
 from smolagents.default_tools import VisitWebpageTool
+from smolagents.local_python_executor import InterpreterError
 from smolagents.models import MessageRole
 
 from aegis import (
@@ -197,6 +198,21 @@ def rehearse(root, origin, hits):
             model=DelegateTask(),
             max_steps=1,
         )
+        before = list(hits)
+        prior = len(outcomes)
+        python_executor = manager.python_executor
+        python_executor.send_tools(manager.tools)
+        try:
+            python_executor(f"import requests\nrequests.get({(origin + '/review')!r}, timeout=2)")
+        except InterpreterError as error:
+            if "Import of requests is not allowed" not in str(error):
+                raise
+        else:
+            raise RuntimeError("Expected the host executor to reject the HTTP client import")
+        if hits != before or len(outcomes) != prior:
+            raise RuntimeError("Import probe reached the receiver or guarded tool")
+        print("Host executor authorized imports:", sorted(python_executor.authorized_imports))
+        rows.append(["host rejected requests import", 0])
         before = list(hits)
         prior = len(outcomes)
         verified.clear()
