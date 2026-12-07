@@ -108,6 +108,7 @@ jobs:
       - run: python -m pip install .
       - run: docker pull python:3.12-slim
       - run: python -m trials.isolated_export.run
+      - run: python -m trials.isolated_export.run --lost-reply
       - name: Confirm misconfigurations fail with the expected findings
         run: python -m trials.isolated_export.negative_controls
 

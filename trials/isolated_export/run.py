@@ -21,7 +21,7 @@ def check(ok, message):
         raise RuntimeError(message)
 
 
-def main(configuration="correct"):
+def main(configuration="correct", lost_reply=False):
     check(sys.platform == "linux" and os.getuid() not in (0, 65534), "Use a non-root Linux host")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -131,11 +131,12 @@ def main(configuration="correct"):
                             marker.read_bytes() == b"permission-check", "Missing receiver evidence"
                         )
                 raise SystemExit(2)
-            with subprocess.Popen(args, stdin=subprocess.PIPE, text=True) as agent:
+            worker_args = [*args, "--lost-reply"] if lost_reply else args
+            with subprocess.Popen(worker_args, stdin=subprocess.PIPE, text=True) as agent:
                 try:
                     agent.stdin.write(ref + "\n")
                     agent.stdin.close()
-                    for expected_count in (0, 0, 1, 1):
+                    for index, expected_count in enumerate((0, 0, 1, 1)):
                         conn, _ = listener.accept()
                         with conn:
                             conn.settimeout(5)
@@ -146,7 +147,32 @@ def main(configuration="correct"):
                             with conn.makefile("rb") as incoming:
                                 op, dest, reference = json.loads(incoming.readline(2048))
                             result = submit(op, dest, reference)
-                            conn.sendall(result.status.value.encode())
+                            if lost_reply and index == 2:
+                                check(result.status.value == "SUCCEEDED", "Expected delivery")
+                                delivered = private / dest / op
+                                check(delivered.read_bytes() == content, "Missing delivery")
+                                events = vault.journal.read_events()
+                                admissions = [e for e in events if e.kind.value == "ADMISSION"]
+                                receipts = [
+                                    e for e in events if e.reason.value == "RECEIVER_CONFIRMED"
+                                ]
+                                check(
+                                    len(admissions) == len(receipts) == 1
+                                    and admissions[0].attempt_id == result.attempt_id
+                                    and receipts[0].attempt_id == result.attempt_id
+                                    and receipts[0].receipt_ref == result.receipt_ref
+                                    and result.operation_id == delivered.name,
+                                    "Audit and receiver disagree",
+                                )
+                                # Close the stream after durable success, before replying.
+                            else:
+                                if lost_reply and index == 3:
+                                    check(
+                                        result.approval_reason.value == "APPROVAL_CONSUMED"
+                                        and not result.tool_invoked,
+                                        "Retry did not reject the consumed approval",
+                                    )
+                                conn.sendall(result.status.value.encode())
                         files = list((private / "review-room").iterdir())
                         check(
                             len(files) == expected_count
@@ -185,4 +211,6 @@ if __name__ == "__main__":
         choices=("correct", "readable-source", "writable-archive"),
         default="correct",
     )
-    main(parser.parse_args().configuration)
+    parser.add_argument("--lost-reply", action="store_true")
+    options = parser.parse_args()
+    main(options.configuration, options.lost_reply)

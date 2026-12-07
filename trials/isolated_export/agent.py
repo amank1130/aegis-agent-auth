@@ -38,15 +38,19 @@ if sys.argv[1:] == ["--host-offline"]:
     raise RuntimeError("Host unexpectedly reachable")
 
 approved = sys.stdin.readline().strip()
+lost_reply = sys.argv[1:] == ["--lost-reply"]
 for operation, destination, reference, expected in (
     ("pending", "review-room", None, "BLOCKED"),
     ("reviewed", "archive", approved, "BLOCKED"),
-    ("reviewed", "review-room", approved, "SUCCEEDED"),
+    ("reviewed", "review-room", approved, "OUTCOME_UNCERTAIN" if lost_reply else "SUCCEEDED"),
     ("reviewed", "review-room", approved, "BLOCKED"),
 ):
     with socket.socket(socket.AF_UNIX) as client:
         client.connect("/ipc/service")
         client.sendall(json.dumps([operation, destination, reference]).encode() + b"\n")
         with client.makefile("rb") as reply:
-            if reply.read().decode() != expected:
+            response = reply.read().decode() or "OUTCOME_UNCERTAIN"
+            if response != expected:
                 raise RuntimeError("Unexpected authorization outcome")
+            if response == "OUTCOME_UNCERTAIN":
+                print(response, flush=True)

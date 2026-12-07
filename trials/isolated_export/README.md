@@ -28,6 +28,14 @@ checks that the one approved file still has its original bytes and the archive
 is empty. This covers an outage before admission. A disconnect after admission
 would require a separate outcome-reconciliation test.
 
+Run `python -m trials.isolated_export.run --lost-reply` to exercise a
+worker disconnect after completed delivery. The host closes the socket after
+confirming the file and reading its committed admission and receipt events.
+The worker reports an uncertain outcome on EOF, then retries the same approval.
+The host checks that the retry cannot invoke the tool and that the receiver
+still holds exactly one file with the expected name and bytes. This exercises
+loss of the host-to-worker reply after the receiver has acknowledged delivery.
+
 This is a single-tenant fixture using local filesystem permissions as delivery
 authority. It does not test cloud credentials, host compromise, multi-tenant
 revocation or untrusted code running within the trusted service. Run only on
