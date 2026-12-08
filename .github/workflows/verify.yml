@@ -10,6 +10,48 @@ permissions:
   contents: read
 
 jobs:
+  public-release-wheel:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Download and verify the public alpha wheel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir release-check
+          cd release-check
+          wheel=aegis_agent_auth-0.1.0a3-py3-none-any.whl
+          gh release download v0.1.0a3 --repo amank1130/aegis-agent-auth --pattern "$wheel" --pattern wheel.sha256
+          echo "21101e428e423c7f1a602d741d77848d2ce864a1f08de9b69ef2ce21d6c61f79  $wheel" | sha256sum -c -
+          sha256sum -c wheel.sha256
+      - name: Install wheel and run receiver checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-check
+          python -m venv env
+          py=env/bin/python
+          if [[ "$RUNNER_OS" == Windows ]]; then py=env/Scripts/python.exe; fi
+          "$py" -m pip install ./aegis_agent_auth-0.1.0a3-py3-none-any.whl
+          "$py" -m pip check
+          "$py" -I -c 'import aegis, pathlib, sys; assert pathlib.Path(aegis.__file__).is_relative_to(sys.prefix)'
+          mkdir -p examples/policies
+          cp ../examples/{export_pilot,export_transport}.py examples/
+          cp ../examples/policies/export.yaml examples/policies/
+          unset PYTHONPATH
+          "$py" -I ../scripts/verify_quickstart.py
+
   quickstart:
     runs-on: ${{ matrix.os }}
     strategy:
