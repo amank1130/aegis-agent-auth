@@ -161,3 +161,13 @@ all user-facing and worker callers. Establish verified host context in each
 worker before entering the guard. Check approvals against the final formatted
 payload. This automated evaluation reused an existing patch and synthetic
 verifiers; independent onboarding time remains unmeasured.
+
+### Receiver disconnect after delivery
+
+Run the guarded trial above with AEGIS_TRIAL_RECEIPT_CASES=1. The synthetic
+HTTP receiver records the approved notification, then closes the connection
+before sending response headers. The host reports OUTCOME_UNCERTAIN with
+ACKNOWLEDGMENT_MISSING. The receiver records the expected payload exactly once.
+Retrying the same approval produces APPROVAL_CONSUMED and zero additional
+deliveries. Only the independent receiver can establish the actual delivery
+in this case. A new approval would represent a separate operation.

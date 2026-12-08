@@ -58,6 +58,9 @@ def main():
                 self.end_headers()
                 return
             received.append((self.path, self.headers["title"], body))
+            if operation == "lost-receipt":
+                self.close_connection = True
+                return
             self.send_response(200)
             if operation:
                 self.send_header(
@@ -216,6 +219,18 @@ def main():
                     result = call(operation, grant(operation, True))[1]
                     assert result.status.value == wanted and result.operation_id == operation
                     assert len(received) == prior_count + count
+                before = list(received)
+                ref = grant("lost-receipt", True)
+                result = call("lost-receipt", ref)[1]
+                assert result.status.value == "OUTCOME_UNCERTAIN"
+                assert result.reason.value == "ACKNOWLEDGMENT_MISSING"
+                assert received == [*before, expected]
+                replay = call("lost-receipt", ref)[1]
+                assert (
+                    not replay.tool_invoked and replay.approval_reason.value == "APPROVAL_CONSUMED"
+                )
+                assert received == [*before, expected]
+                print("Missing receiver reply: uncertain, 1 delivery, 0 additional on retry")
             print(
                 "Guarded: rejection 0; changed topic 0; unapproved completion 0; "
                 "missing host 0; approved 1; replay 0 additional"
