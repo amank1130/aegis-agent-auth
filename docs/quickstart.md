@@ -14,7 +14,7 @@ git clone https://github.com/amank1130/aegis-agent-auth.git
 cd aegis-agent-auth
 ~~~
 
-On Windows PowerShell, use a Python 3.12+ interpreter:
+On Windows PowerShell, use a Python 3.12+ interpreter. If `python` opens the Microsoft Store or cannot start, replace `python` in the first two commands with the full path to your installed interpreter, for example `& "C:\Path\To\Python\python.exe"`.
 
 ~~~powershell
 python --version
