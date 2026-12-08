@@ -10,6 +10,25 @@ permissions:
   contents: read
 
 jobs:
+  quickstart:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv
+      - name: Install from the checkout
+        run: ${{ runner.os == 'Windows' && '.\.venv\Scripts\python.exe' || '.venv/bin/python' }} -m pip install -e .
+      - name: Verify approved and declined quickstart runs
+        run: ${{ runner.os == 'Windows' && '.\.venv\Scripts\python.exe' || '.venv/bin/python' }} scripts/verify_quickstart.py
+
   tests:
     runs-on: ${{ matrix.os }}
     strategy:
