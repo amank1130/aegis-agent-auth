@@ -2,7 +2,7 @@
 
 # Project AEGIS
 
-**[Download the Windows desktop preview](https://github.com/amank1130/aegis-agent-auth/releases/tag/desktop-preview-1)** to approve a synthetic ticket export, inspect the receiver inbox, and try replaying the approval. Requires 64-bit Python 3.13 with Tk. [Watch the walkthrough](docs/desktop-preview.gif).
+**[Download the Windows desktop preview](https://github.com/amank1130/aegis-agent-auth/releases/tag/desktop-preview-2)** to approve a synthetic ticket export, inspect the receiver inbox, and try replaying the approval. Extract the ZIP and double-click Start-AEGIS.cmd on Windows x64. Python and Tk are included. [Watch the walkthrough](docs/desktop-preview.gif).
 
 **AEGIS stands for Agent Execution Governance and Identity Safeguards.** It checks who is asking an AI tool to act, whether the action is allowed, and whether a person must approve it first.
 
