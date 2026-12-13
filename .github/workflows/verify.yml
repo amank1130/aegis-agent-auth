@@ -20,6 +20,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          # The published a3 wheel predates the receiver API. Exercise its
+          # matching pilot here. The quickstart job exercises the current pilot.
+          ref: 0656f44242409dfab943366aec36bf2ee4ba11ca
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"

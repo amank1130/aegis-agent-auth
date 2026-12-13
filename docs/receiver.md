@@ -56,8 +56,7 @@ from aegis.signed_delivery import PermitIssuer, SignedConnector, SignedInbox, Ta
 
 target = Target("ticket-inbox", "pilot", policy_digest(active_policy))
 issuer = PermitIssuer(target, host_public, host_sign)
-inbox = SignedInbox(path, target, frozenset({host_public}),
-                    receiver_public, receiver_sign, verify)
+inbox = SignedInbox(path, target, frozenset({host_public}), receiver_public, receiver_sign, verify)
 handler = SignedConnector(issuer, inbox.accept, frozenset({receiver_public}), verify)
 binding = ToolBinding(contract, handler, require_receipt=True)
 ~~~
