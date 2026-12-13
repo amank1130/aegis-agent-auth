@@ -171,6 +171,12 @@ if __name__ == "__main__":
             pilot.authority.approve(
                 reference, expected_binding=review.binding, authentication=pilot.human.evidence
             )
+            changed = operation()
+            changed["arguments"]["recipient"] = "backup@example.invalid"
+            blocked = pilot.submit(changed, reference)
+            print(f"Changed recipient: {blocked.status.value}; deliveries={len(pilot.records())}")
+            if blocked.status.value != "BLOCKED" or pilot.records():
+                raise RuntimeError("Unexpected result for the changed recipient")
             sent = pilot.submit(request, reference)
             print(f"Approved send: {sent.status.value}; deliveries={len(pilot.records())}")
             if sent.status.value == "SUCCEEDED":
