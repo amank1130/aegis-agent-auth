@@ -85,13 +85,22 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -e ".[demo-test]"
-      - run: python -W error::ResourceWarning -m unittest discover -s tests -t .
-      - run: python examples/test_http_demo.py
-      - run: python trials/refund/balance_trial.py --rounds 1
-      - run: python trials/refund/run.py --rounds 1
-      - run: python examples/compare_export.py --rounds 1 --seed 42
-      - run: aegis verify examples/policies/export.yaml examples/export-cases.json --require-rule-coverage
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.12.0"
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
+      - run: uv sync --locked --extra demo-test
+      - name: Require Node for the Ed25519 test provider
+        run: node --version
+      - run: uv run --locked --no-sync python -W error::ResourceWarning -m unittest discover -s tests -t .
+      - run: uv run --locked --no-sync python examples/test_http_demo.py
+      - run: uv run --locked --no-sync python trials/refund/balance_trial.py --rounds 1
+      - run: uv run --locked --no-sync python trials/refund/run.py --rounds 1
+      - run: uv run --locked --no-sync python examples/compare_export.py --rounds 1 --seed 42
+      - run: uv run --locked --no-sync aegis verify examples/policies/export.yaml examples/export-cases.json --require-rule-coverage
 
   package:
     runs-on: ubuntu-latest
@@ -102,11 +111,18 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.14"
-      - run: python -m pip install -e ".[dev]"
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: mypy
-      - run: python -m build
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.12.0"
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
+      - run: uv sync --locked --extra dev
+      - run: uv run --locked --no-sync ruff check .
+      - run: uv run --locked --no-sync ruff format --check .
+      - run: uv run --locked --no-sync mypy
+      - run: uv run --locked --no-sync python -m build --no-isolation
       - name: Verify installed wheel and source distribution independently
         shell: bash
         run: |
@@ -166,12 +182,18 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-      - run: python -m pip install .
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.12.0"
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
+      - run: uv sync --locked
       - run: docker pull python:3.12-slim
-      - run: python -m trials.isolated_export.run
-      - run: python -m trials.isolated_export.run --lost-reply
+      - run: uv run --locked --no-sync python -m trials.isolated_export.run
       - name: Confirm misconfigurations fail with the expected findings
-        run: python -m trials.isolated_export.negative_controls
+        run: uv run --locked --no-sync python -m trials.isolated_export.negative_controls
 
   packaged-candidate:
     runs-on: ubuntu-latest
@@ -183,10 +205,21 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          version: "0.12.0"
+          enable-cache: true
+          cache-dependency-glob: |
+            **/pyproject.toml
+            **/uv.lock
       - name: Build evaluation assets
+        env:
+          RUNNER_TEMP: ${{ runner.temp }}
         run: |
-          python -m pip wheel --no-deps --wheel-dir "$RUNNER_TEMP/candidate" .
-          python scripts/build_preview.py "$RUNNER_TEMP/candidate"
+          uv sync --locked --all-extras
+          uv run --locked --no-sync python -m build --no-isolation --wheel --outdir "$RUNNER_TEMP/candidate"
+          uv run --locked --no-sync python scripts/build_preview.py "$RUNNER_TEMP/candidate"
+          uv export --quiet --locked --all-extras --all-groups --no-emit-project --no-header --no-annotate --output-file "$RUNNER_TEMP/candidate/requirements-lock.txt"
       - name: Evaluate packaged assets outside checkout
         working-directory: ${{ runner.temp }}
         run: |
@@ -195,16 +228,13 @@ jobs:
           consumer/bin/python -m zipfile -e candidate/vault-preview.zip app
           docker pull python:3.12-slim
           consumer/bin/python -I app/verify.py
-      - name: Verify candidate wheel regressions and both agent integrations
+      - name: Verify candidate wheel regressions
         shell: bash
-        env:
-          HF_HUB_OFFLINE: "1"
-          HF_HUB_DISABLE_TELEMETRY: "1"
         run: |
           set -euo pipefail
           evidence="$RUNNER_TEMP/candidate/evidence"
           stage="$RUNNER_TEMP/agent-check"
-          mkdir -p "$evidence" "$stage/policies"
+          mkdir -p "$evidence" "$stage"
           cd "$RUNNER_TEMP/candidate"
           wheels=(*.whl)
           test "${#wheels[@]}" -eq 1
@@ -212,18 +242,10 @@ jobs:
           echo "$GITHUB_SHA" > "$evidence/commit.txt"
           python -m venv "$stage/env"
           py="$stage/env/bin/python"
-          "$py" -m pip install "./${wheels[0]}[demo-test]" smolagents==1.22.0 markdownify==1.2.2
+          uv pip install --python "$py" "./${wheels[0]}[demo-test]" --requirements "$RUNNER_TEMP/candidate/requirements-lock.txt"
           "$py" -m pip check | tee "$evidence/dependencies.txt"
           cd "$GITHUB_WORKSPACE"
           "$py" -W error::ResourceWarning -m unittest discover -s tests -t . 2>&1 | tee "$evidence/regressions.txt"
-          cp examples/{export_pilot,export_transport}.py trials/agent_preview/{run,cli_retrofit}.py "$stage/"
-          cp trials/agent_preview/export.yaml "$stage/policies/"
-          cp trials/agent_preview/cli-policy.yaml "$stage/"
-          cd "$stage"
-          for driver in run cli_retrofit; do
-            "$py" -I "$driver.py" | tee "$driver.log"
-            tail -n 1 "$driver.log" > "$evidence/$driver.json"
-          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tested-a3

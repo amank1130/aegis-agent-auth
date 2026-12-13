@@ -1,3 +1,5 @@
+> **Security hold.** Do not install or run this historical trial. Its pinned smolagents version has known advisories. Both trial runs are suspended in CI.
+
 # Private developer-preview integration decision
 
 **Go for an invited, tool-calling-only evaluation. Hold the public preview.**

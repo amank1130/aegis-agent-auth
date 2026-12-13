@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import secrets
 import sqlite3
 import subprocess
 import sys
@@ -29,7 +30,9 @@ from aegis import (
     ToolSpec,
     load_policy,
 )
+from aegis.approval.binding import policy_digest
 from aegis.errors import ToolOutcomeUnknown
+from aegis.receiver import DeliveryIssuer, VerifiedInbox
 
 # Host-owned immutable synthetic ticket snapshots.
 TICKETS = {
@@ -96,7 +99,11 @@ def send_to_fixture(database, arguments, *, lose_ack=False):
 
 
 class Pilot:
-    def __init__(self, directory: Path, *, lose_ack=False, task_id=None):
+    def __init__(
+        self, directory: Path, *, lose_ack=False, task_id=None, verified=False, connector=None
+    ):
+        if connector is not None and (verified or lose_ack):
+            raise ValueError("Choose one delivery transport")
         self.database = directory / "receiver.sqlite3"
         self.agent = Session(AgentIdentity(agent_id="support", scope="tenant-a"))
         self.human = Session(ApproverIdentity(approver_id="reviewer", scope="tenant-a"))
@@ -109,13 +116,36 @@ class Pilot:
             allowed_approvers=frozenset({self.human.identity}),
         )
 
+        policy = load_policy((Path(__file__).parent / "policies/export.yaml").read_bytes())
+        self.inbox = None
+        if verified:
+            self.database = directory / "verified.sqlite3"
+            key = secrets.token_bytes(32)
+            issuer = DeliveryIssuer(key, "pilot", policy_digest(policy))
+            self.inbox = VerifiedInbox(self.database, key, "pilot", policy_digest(policy))
+
         def send(request):
+            if verified:
+                try:
+                    if not self.inbox.accept(request, issuer.issue(request)) or lose_ack:
+                        raise ToolOutcomeUnknown
+                except sqlite3.Error:
+                    raise ToolOutcomeUnknown from None
+                return "accepted"
             return send_to_fixture(self.database, request.arguments.to_dict(), lose_ack=lose_ack)
 
         contract = ToolSpec("exports", "v1", frozenset({"send"}), ExportArgs, resolve)
         self.executor = GuardedExecutor(
-            load_policy((Path(__file__).parent / "policies/export.yaml").read_bytes()),
-            registry=ExecutableToolRegistry([ToolBinding(contract, send)]),
+            policy,
+            registry=ExecutableToolRegistry(
+                [
+                    ToolBinding(
+                        contract,
+                        send if connector is None else connector,
+                        require_receipt=connector is not None,
+                    )
+                ]
+            ),
             journal=self.journal,
             audience="pilot",
             identity_verifier=self.agent,
@@ -131,6 +161,12 @@ class Pilot:
         if not self.database.exists():
             return []
         with closing(sqlite3.connect(self.database)) as db:
+            if self.inbox is not None:
+                return [
+                    {k: args[k] for k in ("ticket", "tenant", "recipient", "content")}
+                    for (body,) in db.execute("SELECT body FROM verified_deliveries ORDER BY rowid")
+                    for args in [json.loads(body)["arguments"]]
+                ]
             return [json.loads(row[0]) for row in db.execute("SELECT body FROM deliveries")]
 
 
@@ -156,7 +192,7 @@ def operation(ticket="ticket-a"):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
-        pilot = Pilot(Path(directory))
+        pilot = Pilot(Path(directory), verified=True)
         denied = pilot.submit(operation("ticket-b"))
         print(f"Other tenant: {denied.status.value}; deliveries={len(pilot.records())}")
         request = operation()

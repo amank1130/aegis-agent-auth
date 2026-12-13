@@ -18,6 +18,10 @@ examples use synthetic tools only; production readiness has not been established
 
 ## How to use AEGIS
 
+[Verify signed deliveries and recover receipts](docs/receiver.md#phase-1--signed-operations)
+with the opt-in Ed25519 connector. The command-line quickstart uses the shared-key
+SQLite example. See [dependency management](docs/dependency-management.md) for CI setup.
+
 **[Try the local approval test](docs/quickstart.md).** Watch the delivery count before approval, after approval, and after replay. [Tell us what happened or where you got stuck](https://github.com/amank1130/aegis-agent-auth/issues/1). Include your operating system, Python version, and the counts you saw.
 
 From the checkout with an active Python 3.12+ virtual environment, run:
