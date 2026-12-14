@@ -1,16 +1,20 @@
 """Receiver-bound Ed25519 authorization and durable SQLite delivery receipts."""
 
 import hashlib
+import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import ExitStack, closing
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 
 from aegis.approval.binding import canonical
+from aegis.errors import ToolOutcomeUnknown
 from aegis.models import AuthorizationContext
 from aegis.receipts import ConnectorReceipt, ReceiptCode
 
@@ -132,6 +136,34 @@ class Delivery:
     receipt: SignedReceipt | None = None
 
 
+class RecoveryState(StrEnum):
+    IN_PROGRESS = "IN_PROGRESS"
+    BUSY = "BUSY"
+    NOT_FOUND = "NOT_FOUND"
+
+
+# Only the SQLite writer can register an operation. Never infer its identity
+# from lock contention alone. The PID excludes entries inherited across fork.
+_active: dict[tuple[int, Path, str, str], tuple[str, object]] = {}
+_active_lock = threading.Lock()
+
+
+def _after_fork() -> None:
+    global _active_lock
+    _active_lock = threading.Lock()
+    _active.clear()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_after_fork)
+
+
+def _forget(identity: tuple[int, Path, str, str], marker: tuple[str, object]) -> None:
+    with _active_lock:
+        if _active.get(identity) is marker:
+            del _active[identity]
+
+
 class SignedInbox:
     """One receiver, one host-controlled database, one effect per stable operation ID."""
 
@@ -197,6 +229,28 @@ class SignedInbox:
         with closing(self._connect()) as db:
             return self._lookup(db, *self.target.snapshot(request))
 
+    def probe(self, request: AuthorizationContext) -> Delivery | RecoveryState:
+        """Report a known local operation separately from unknown writer contention."""
+        snapshot = self.target.snapshot(request)
+        # This probe never writes. Closing releases the reservation without a
+        # COMMIT that can contend with another process reading the same inbox.
+        with closing(self._connect()) as db:
+            db.execute("PRAGMA busy_timeout=0")
+            try:
+                db.execute("BEGIN IMMEDIATE")
+            except sqlite3.OperationalError as error:
+                if error.sqlite_errorcode == sqlite3.SQLITE_BUSY:
+                    op, _, digest = snapshot
+                    with _active_lock:
+                        active = _active.get((os.getpid(), self._path, self.target.receiver, op))
+                    if active is not None:
+                        if active[0] != digest:
+                            return Delivery(ReceiptCode.CONFLICT)
+                        return RecoveryState.IN_PROGRESS
+                    return RecoveryState.BUSY
+                raise
+            return self._lookup(db, *snapshot) or RecoveryState.NOT_FOUND
+
     def accept(self, request: AuthorizationContext, permit: object) -> Delivery:
         refused = Delivery(ReceiptCode.REFUSED)
         if type(permit) is not Permit:
@@ -212,7 +266,7 @@ class SignedInbox:
                 return refused
         except Exception:
             return refused
-        with closing(self._connect()) as db, db:
+        with ExitStack() as cleanup, closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM revoked_issuers WHERE key=?", (key,)).fetchone():
                 return refused
@@ -221,6 +275,11 @@ class SignedInbox:
             prior = self._lookup(db, op, body, digest)
             if prior is not None:
                 return prior
+            identity = (os.getpid(), self._path, self.target.receiver, op)
+            marker = (digest, object())
+            cleanup.callback(_forget, identity, marker)
+            with _active_lock:
+                _active[identity] = marker
             ref = secrets.token_hex(32)
             msg = SignedReceipt(self._receipt_key, ref, b"").message(digest)
             receipt = SignedReceipt(self._receipt_key, ref, _signature(self._sign(msg)))
@@ -250,26 +309,36 @@ class SignedConnector:
             raise ValueError("Invalid receipt trust configuration")
         self._verify = verify
 
-    def __call__(self, request: AuthorizationContext) -> ConnectorReceipt:
-        from aegis.errors import ToolOutcomeUnknown
-
+    def reconcile(
+        self,
+        request: AuthorizationContext,
+        lookup: Callable[[AuthorizationContext], Delivery | RecoveryState],
+    ) -> ConnectorReceipt:
+        """Confirm a prior commit without signing, sending or consuming another approval."""
         try:
-            result = self._send(request, self._issuer.issue(request))
-            if type(result) is not Delivery or type(result.code) is not ReceiptCode:
-                raise ToolOutcomeUnknown
-            # An unsigned refusal could conceal a committed delivery.
-            if (
-                result.code not in (ReceiptCode.CONFIRMED, ReceiptCode.ALREADY_CONFIRMED)
-                or type(result.receipt) is not SignedReceipt
-                or not result.receipt.verifies(
-                    self._issuer.target, request, self._trusted, self._verify
-                )
-            ):
-                raise ToolOutcomeUnknown
-            return ConnectorReceipt(
-                operation_id=request.request_id,
-                code=result.code,
-                provider_reference=result.receipt.reference,
-            )
+            return self._confirmed(request, lookup(request))
         except Exception:
             raise ToolOutcomeUnknown from None
+
+    def __call__(self, request: AuthorizationContext) -> ConnectorReceipt:
+        try:
+            return self._confirmed(request, self._send(request, self._issuer.issue(request)))
+        except Exception:
+            raise ToolOutcomeUnknown from None
+
+    def _confirmed(self, request: AuthorizationContext, result: object) -> ConnectorReceipt:
+        if (
+            type(result) is not Delivery
+            or type(result.code) is not ReceiptCode
+            or result.code not in (ReceiptCode.CONFIRMED, ReceiptCode.ALREADY_CONFIRMED)
+            or type(result.receipt) is not SignedReceipt
+            or not result.receipt.verifies(
+                self._issuer.target, request, self._trusted, self._verify
+            )
+        ):
+            raise ToolOutcomeUnknown
+        return ConnectorReceipt(
+            operation_id=request.request_id,
+            code=result.code,
+            provider_reference=result.receipt.reference,
+        )

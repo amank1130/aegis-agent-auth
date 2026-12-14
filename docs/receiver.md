@@ -97,3 +97,33 @@ operation. It does not distinguish first delivery from lookup. Release it
 only after commit. The trusted signer must not publish provisional signatures.
 The signed inbox covers a SQLite insert only. No external payment, remote
 transport, key management service or hardware identity is included.
+
+## Recovering after a lost confirmation
+
+Keep the host-assigned operation ID and the exact effective request from review.
+After an uncertain outcome, an authenticated host can call
+`connector.reconcile(review.request, inbox.probe)`. This performs a lookup
+and independently checks the signed receipt against the original request
+and pinned receiver keys. It never issues a permit or sends a delivery.
+A successful lookup confirms the prior operation even after permit expiry.
+Keep the original audit event as evidence that the first response was lost.
+
+For diagnostics, `inbox.probe(request)` returns IN_PROGRESS when an admitted
+writer in this Python process is handling the same database, receiver,
+operation ID and request digest. A different digest under that active ID
+returns CONFLICT without a receipt. BUSY means contention without an
+identified matching writer, including other processes and unrelated writes.
+These observations are transient. Only a verified stored receipt confirms
+completion. A failed attempt clears its live marker on rollback. NOT_FOUND
+means no committed row was visible at lookup time and cannot establish why.
+No diagnostic state authorizes another send. Retry the lookup with bounded backoff or escalate for review.
+A conflicting request returns CONFLICT without disclosing the old receipt.
+Missing, conflicting, busy, corrupt or unverifiable evidence leaves
+`reconcile` uncertain. Protect lookup access with host authentication.
+
+Run `python -m unittest tests.unit.test_signed_delivery -v` with Node installed.
+The combined test drops the reply after commit, synchronizes two identical
+retries and one changed recipient, then compares the actual stored bytes to
+the reviewed operation. A separate child process exits immediately before
+SQLite commits to exercise crash rollback. These checks only cover SQLite
+effects. External transfers require independent provider reconciliation.

@@ -1,11 +1,14 @@
 """Real Ed25519 provider fixture. Keys are ephemeral and never leave the Node process."""
 
 import json
+import multiprocessing
 import shutil
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -17,7 +20,14 @@ from aegis.approval.binding import policy_digest
 from aegis.errors import ToolOutcomeUnknown
 from aegis.models import AuthorizationContext
 from aegis.receipts import ReceiptCode as Code
-from aegis.signed_delivery import Delivery, PermitIssuer, SignedConnector, SignedInbox, Target
+from aegis.signed_delivery import (
+    Delivery,
+    PermitIssuer,
+    RecoveryState,
+    SignedConnector,
+    SignedInbox,
+    Target,
+)
 from examples.export_pilot import Pilot, operation
 
 _PROVIDER = """
@@ -285,3 +295,268 @@ class SignedTests(unittest.TestCase):
             recovered.receipt.verifies(self.target, sent[0], frozenset([self.r]), self.verify)
         )
         self.assertEqual(self.count(), 1)
+
+    def test_lost_ack_two_concurrent_retries_and_changed_body(self):
+        from aegis import load_policy
+
+        policy = load_policy(Path("examples/policies/export.yaml").read_bytes())
+        self.target = replace(self.target, policy_digest=policy_digest(policy))
+        box = self.open()
+        issuer = PermitIssuer(self.target, self.a, self.signer(self.a))
+        captured = []
+
+        def lose_reply(req, permit):
+            captured.append((req, permit, box.accept(req, permit)))
+            raise TimeoutError
+
+        connector = SignedConnector(issuer, lose_reply, frozenset([self.r]), self.verify)
+        host = Pilot(self.root, connector=connector)
+        raw = operation()
+        ref = host.submit(raw).approval_reference
+        auth = host.human.evidence
+        review = host.authority.review(ref, authentication=auth)
+        host.authority.approve(ref, authentication=auth, expected_binding=review.binding)
+        self.assertEqual(host.submit(raw, ref).status.value, "OUTCOME_UNCERTAIN")
+        self.assertEqual(host.submit(raw, ref).status.value, "BLOCKED")
+        self.assertEqual(len(captured), 1)
+        request, permit, original = captured[0]
+        self.assertEqual(original.code, Code.CONFIRMED)
+        self.assertEqual(self.count(), 1)
+        altered = request.model_dump(mode="json")
+        altered["arguments"]["recipient"] = "backup@example.invalid"
+        changed = AuthorizationContext.model_validate(altered)
+        barrier = threading.Barrier(3, timeout=10)
+
+        def retry(req):
+            worker = self.open()
+            barrier.wait()
+            return worker.accept(req, permit)
+
+        with ThreadPoolExecutor(3) as pool:
+            first, second, bad = pool.map(retry, [request, request, changed])
+        self.assertEqual(first, Delivery(Code.ALREADY_CONFIRMED, original.receipt))
+        self.assertEqual(second, first)
+        self.assertEqual(bad, Delivery(Code.REFUSED))
+        reopened = self.open()
+        self.assertEqual(reopened.probe(changed), Delivery(Code.CONFLICT))
+        with closing(sqlite3.connect(self.path)) as db:
+            rows = db.execute("SELECT op,body FROM signed_deliveries").fetchall()
+        self.assertEqual(rows, [self.target.snapshot(review.request)[:2]])
+        reopened.revoke(self.a)
+        with (
+            patch.object(issuer, "issue", side_effect=AssertionError),
+            patch("aegis.signed_delivery.time.time", return_value=permit.issued + 600),
+        ):
+            result = connector.reconcile(review.request, reopened.probe)
+            self.assertEqual(result.provider_reference, original.receipt.reference)
+            self.assertEqual(result.code, Code.ALREADY_CONFIRMED)
+            with self.assertRaises(ToolOutcomeUnknown):
+                connector.reconcile(changed, lambda _: first)
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(self.count(), 1)
+
+    def test_reconciliation_never_resends_when_lookup_fails_or_key_is_untrusted(self):
+        self.assertEqual(self.box.accept(self.req, self.proof).code, Code.CONFIRMED)
+        with (
+            patch.object(PermitIssuer, "issue") as issue,
+            patch.object(SignedInbox, "accept") as send,
+        ):
+            trusted = SignedConnector(self.issuer, send, frozenset([self.r]), self.verify)
+            rotated = SignedConnector(self.issuer, send, frozenset([self.other]), self.verify)
+            with patch.object(SignedInbox, "probe", side_effect=sqlite3.OperationalError):
+                with self.assertRaises(ToolOutcomeUnknown):
+                    trusted.reconcile(self.req, self.box.probe)
+            with self.assertRaises(ToolOutcomeUnknown):
+                rotated.reconcile(self.req, self.box.probe)
+            recovered = trusted.reconcile(self.req, self.box.probe)
+            self.assertEqual(recovered.code, Code.ALREADY_CONFIRMED)
+            issue.assert_not_called()
+            send.assert_not_called()
+        self.assertEqual(self.count(), 1)
+
+    def test_probe_during_write_never_authorizes_retry(self):
+        entered, release = threading.Event(), threading.Event()
+
+        def slow_sign(message):
+            entered.set()
+            if not release.wait(10):
+                raise TimeoutError
+            return self.signer(self.r)(message)
+
+        worker = SignedInbox(
+            self.path, self.target, frozenset([self.a]), self.r, slow_sign, self.verify
+        )
+        connector = SignedConnector(self.issuer, self.box.accept, frozenset([self.r]), self.verify)
+        self.assertEqual(self.box.probe(self.req), RecoveryState.NOT_FOUND)
+        with self.assertRaises(ToolOutcomeUnknown):
+            connector.reconcile(self.req, self.box.probe)
+        with ThreadPoolExecutor(1) as pool:
+            future = pool.submit(worker.accept, self.req, self.proof)
+            try:
+                self.assertTrue(entered.wait(10))
+                self.assertEqual(self.box.probe(self.req), RecoveryState.IN_PROGRESS)
+                other = self.req.model_copy(update={"request_id": "other"})
+                self.assertEqual(self.box.probe(other), RecoveryState.BUSY)
+                changed = AuthorizationContext.model_validate(operation("ticket-a2"))
+                self.assertEqual(self.box.probe(changed), Delivery(Code.CONFLICT))
+                with self.assertRaises(ToolOutcomeUnknown):
+                    connector.reconcile(self.req, self.box.probe)
+            finally:
+                release.set()
+            committed = future.result()
+        recovered = connector.reconcile(self.req, self.box.probe)
+        self.assertEqual(recovered.provider_reference, committed.receipt.reference)
+        self.assertEqual(self.count(), 1)
+
+    def test_failed_signing_releases_status_even_during_later_contention(self):
+        def fail(message):
+            self.assertEqual(self.box.probe(self.req), RecoveryState.IN_PROGRESS)
+            raise RuntimeError("signer offline")
+
+        worker = SignedInbox(self.path, self.target, frozenset([self.a]), self.r, fail, self.verify)
+        with self.assertRaisesRegex(RuntimeError, "signer offline"):
+            worker.accept(self.req, self.proof)
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.assertEqual(self.box.probe(self.req), RecoveryState.BUSY)
+        self.assertEqual(self.box.probe(self.req), RecoveryState.NOT_FOUND)
+        self.assertEqual(self.count(), 0)
+
+    def run_crash_writer(self, phase):
+        # Exit the synthetic writer immediately before commit or before acknowledgement.
+        script = """
+import os, sys, sqlite3
+from pathlib import Path
+from tests.unit.test_signed_delivery import SignedTests
+case = SignedTests()
+case.setUpClass()
+case.root = Path(sys.argv[1]).parent
+case.path = Path(sys.argv[1])
+case.a,case.b,case.r = [case.call('new') for _ in range(3)]
+from aegis.signed_delivery import PermitIssuer, Target
+from aegis.models import AuthorizationContext
+from examples.export_pilot import operation
+case.target = Target('inbox','pilot','a'*64)
+box = case.open()
+req = AuthorizationContext.model_validate(operation())
+permit = PermitIssuer(case.target,case.a,case.signer(case.a)).issue(req)
+if sys.argv[2] == 'after':
+    # Pin the fixture public key before delivery. No receipt crosses this pipe.
+    print(case.r.hex(), flush=True)
+    from aegis.receipts import ReceiptCode
+    if box.accept(req, permit).code is ReceiptCode.CONFIRMED:
+        os._exit(74)
+    sys.exit(1)
+connect = box._connect
+def crash_connection():
+    db = connect()
+    def trace(sql):
+        if sql == 'COMMIT' and db.total_changes == 1:
+            os._exit(73)
+    db.set_trace_callback(trace)
+    return db
+box._connect = crash_connection
+box.accept(req,permit)
+"""
+        return subprocess.run(
+            [sys.executable, "-c", script, str(self.path), phase],
+            stdout=subprocess.PIPE,
+            text=True,
+            timeout=20,
+        )
+
+    def test_process_exit_after_commit_recovers_without_resending(self):
+        child = self.run_crash_writer("after")
+        self.assertEqual(child.returncode, 74)
+        receiver_key = bytes.fromhex(child.stdout.strip())
+        reopened = SignedInbox(
+            self.path,
+            self.target,
+            frozenset([self.a]),
+            self.r,
+            self.signer(self.r),
+            self.verify,
+            previous_receipt_keys=frozenset([receiver_key]),
+        )
+        with patch.object(PermitIssuer, "issue") as issue, patch.object(reopened, "accept") as send:
+            wrong = SignedConnector(self.issuer, send, frozenset([self.r]), self.verify)
+            with self.assertRaises(ToolOutcomeUnknown):
+                wrong.reconcile(self.req, reopened.probe)
+            connector = SignedConnector(self.issuer, send, frozenset([receiver_key]), self.verify)
+            with self.assertRaises(ToolOutcomeUnknown):
+                connector.reconcile(self.req, self.box.probe)
+            recovered = connector.reconcile(self.req, reopened.probe)
+            self.assertEqual(recovered.code, Code.ALREADY_CONFIRMED)
+            self.assertEqual(connector.reconcile(self.req, reopened.probe), recovered)
+            issue.assert_not_called()
+            send.assert_not_called()
+        self.assertEqual(self.count(), 1)
+
+    def test_three_processes_reconcile_one_commit(self):
+        committed = self.box.accept(self.req, self.proof)
+        self.assertEqual(committed.code, Code.CONFIRMED)
+        ctx = multiprocessing.get_context("spawn")
+        barrier = ctx.Barrier(3, timeout=30)
+        args = (self.path, self.a, self.r, committed.receipt.reference, barrier)
+        workers = [ctx.Process(target=_recover_once, args=args) for _ in range(3)]
+        try:
+            for worker in workers:
+                worker.start()
+            for worker in workers:
+                worker.join(50)
+                self.assertEqual(worker.exitcode, 0)
+        finally:
+            for worker in workers:
+                if worker.is_alive():
+                    worker.terminate()
+                    worker.join()
+        self.assertEqual(self.count(), 1)
+
+    def test_process_exit_before_commit_rolls_back_effect_and_receipt(self):
+        child = self.run_crash_writer("before")
+        self.assertEqual(child.returncode, 73)
+        reopened = self.open()
+        self.assertEqual(reopened.probe(self.req), RecoveryState.NOT_FOUND)
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(reopened.accept(self.req, self.proof).code, Code.CONFIRMED)
+        self.assertEqual(self.count(), 1)
+
+
+def _recover_once(path, issuer_key, receiver_key, reference, barrier):
+    case = SignedTests()
+    case.setUpClass()
+    try:
+        target = Target("inbox", "pilot", "a" * 64)
+        request = AuthorizationContext.model_validate(operation())
+        trusted = frozenset([receiver_key])
+        with (
+            patch.object(PermitIssuer, "issue") as issue,
+            patch.object(SignedInbox, "accept") as send,
+        ):
+            box = SignedInbox(
+                path, target, frozenset([issuer_key]), receiver_key, case.fail, case.verify
+            )
+            issuer = PermitIssuer(target, issuer_key, case.fail)
+            connector = SignedConnector(issuer, send, trusted, case.verify)
+
+            def lookup(req):
+                deadline = time.monotonic() + 10
+                while time.monotonic() < deadline:
+                    result = box.probe(req)
+                    if result is not RecoveryState.BUSY:
+                        return result
+                    time.sleep(0.01)
+                return RecoveryState.BUSY
+
+            # Start Node before competing for SQLite's immediate transaction.
+            case.call("new")
+            barrier.wait()
+            result = lookup(request)
+            case.assertIsInstance(result, Delivery)
+            receipt = connector.reconcile(request, lambda _: result)
+            case.assertEqual(receipt.code, Code.ALREADY_CONFIRMED)
+            case.assertEqual(receipt.provider_reference, reference)
+            issue.assert_not_called()
+            send.assert_not_called()
+    finally:
+        case.doClassCleanups()
