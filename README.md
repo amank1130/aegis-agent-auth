@@ -1,4 +1,4 @@
-<img src="docs/brand/aegis-keyhole-owl.png" width="112" alt="AEGIS guardian owl mascot">
+<img src="docs/brand/aegis-faceted-owl.png" width="112" alt="AEGIS guardian owl with folded teal wings and a gold keyhole">
 
 # Project AEGIS
 
