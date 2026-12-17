@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 
+from aegis import _checkpoint
+from aegis._checkpoint import CheckpointError as CheckpointError
 from aegis.approval.binding import canonical
 from aegis.errors import ToolOutcomeUnknown
 from aegis.models import AuthorizationContext
@@ -176,9 +178,14 @@ class SignedInbox:
         sign: Sign,
         verify: Verify,
         previous_receipt_keys: frozenset[bytes] = frozenset(),
+        *,
+        checkpoint: Path | None = None,
     ):
         self.target = target
         self._path = path.resolve()
+        self._checkpoint = checkpoint.resolve() if checkpoint is not None else None
+        if self._checkpoint == self._path:
+            raise ValueError("Use a separate checkpoint file")
         self._issuers = frozenset(_key(k) for k in issuers)
         self._receipt_key = _key(receipt_key)
         self._trusted = frozenset(_key(k) for k in previous_receipt_keys) | {receipt_key}
@@ -186,7 +193,13 @@ class SignedInbox:
             raise ValueError("Separate authorization and receipt keys required")
         self._sign = sign
         self._verify = verify
+        if self._checkpoint is not None:
+            with closing(self._connect()) as db:
+                db.execute("BEGIN")
+                _checkpoint.verify(db, self._checkpoint)
+            return
         with closing(sqlite3.connect(self._path)) as db:
+            _checkpoint.verify(db, None)
             db.execute("CREATE TABLE IF NOT EXISTS revoked_issuers (key BLOB PRIMARY KEY)")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS signed_deliveries (receiver TEXT, op TEXT, "
@@ -196,10 +209,21 @@ class SignedInbox:
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self._path.as_uri() + "?mode=rw", uri=True)
 
+    def enroll_checkpoint(self, path: Path) -> None:
+        """Once, offline, after independently validating the baseline database."""
+        checkpoint = path.resolve()
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _checkpoint.enroll(db, checkpoint)
+        self._checkpoint = checkpoint
+
     def revoke(self, key: bytes) -> None:
         """Administrative only. Persistently revoke the key for all workers sharing this DB."""
         with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = _checkpoint.verify(db, self._checkpoint)
             db.execute("INSERT OR IGNORE INTO revoked_issuers VALUES (?)", (_key(key),))
+            _checkpoint.advance(db, self._checkpoint, previous)
 
     def _lookup(self, db: sqlite3.Connection, op: str, body: bytes, digest: str) -> Delivery | None:
         row = db.execute(
@@ -227,6 +251,8 @@ class SignedInbox:
     def recover(self, request: AuthorizationContext) -> Delivery | None:
         """Authenticated host only. Read without re-executing or requiring a live permit."""
         with closing(self._connect()) as db:
+            db.execute("BEGIN")
+            _checkpoint.verify(db, self._checkpoint)
             return self._lookup(db, *self.target.snapshot(request))
 
     def probe(self, request: AuthorizationContext) -> Delivery | RecoveryState:
@@ -249,6 +275,7 @@ class SignedInbox:
                         return RecoveryState.IN_PROGRESS
                     return RecoveryState.BUSY
                 raise
+            _checkpoint.verify(db, self._checkpoint)
             return self._lookup(db, *snapshot) or RecoveryState.NOT_FOUND
 
     def accept(self, request: AuthorizationContext, permit: object) -> Delivery:
@@ -268,6 +295,7 @@ class SignedInbox:
             return refused
         with ExitStack() as cleanup, closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            previous = _checkpoint.verify(db, self._checkpoint)
             if db.execute("SELECT 1 FROM revoked_issuers WHERE key=?", (key,)).fetchone():
                 return refused
             if not 0 <= int(time.time()) - permit.issued < 30:
@@ -289,6 +317,7 @@ class SignedInbox:
                 "INSERT INTO signed_deliveries VALUES (?,?,?,?,?,?,?)",
                 (self.target.receiver, op, body, digest, self._receipt_key, ref, receipt.signature),
             )
+            _checkpoint.advance(db, self._checkpoint, previous)
         return Delivery(ReceiptCode.CONFIRMED, receipt)
 
 

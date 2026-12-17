@@ -127,3 +127,91 @@ retries and one changed recipient, then compares the actual stored bytes to
 the reviewed operation. A separate child process exits immediately before
 SQLite commits to exercise crash rollback. These checks only cover SQLite
 effects. External transfers require independent provider reconciliation.
+
+### Opt-in rollback protection for signed SQLite inboxes
+
+Keep a separate SQLite checkpoint on trusted storage outside the inbox backup
+and restore process. Protect its path and the host configuration from the
+agent. Only trusted receiver workers should have write access. Use one
+checkpoint per database. This example assumes the host has already configured
+the receiver keys, signing callback and verifier.
+
+```python
+from pathlib import Path
+from aegis.signed_delivery import SignedInbox
+
+witness = Path("/trusted-checkpoints/tickets.db")
+# One-time offline enrollment. Verify the baseline independently first.
+inbox = SignedInbox(path, target, issuers, receipt_key, sign, verify)
+inbox.enroll_checkpoint(witness)
+
+# Normal startup in every worker, including after a restore.
+inbox = SignedInbox(path, target, issuers, receipt_key, sign, verify, checkpoint=witness)
+```
+
+Provision the trusted directory first. The enrollment step requires a new
+file and must never run automatically on startup. It trusts the current
+database contents. Stop all workers during enrollment. A worker configured
+with the checkpoint refuses a pre-enrollment backup. Workers missing that
+configuration also refuse an enrolled database. Legacy databases without
+enrollment or checkpoint configuration retain their original behavior.
+
+The receiver compares a SHA-256 fingerprint of its random enrollment identity,
+delivery records and issuer revocations with the independent checkpoint.
+It checks before receipt lookup, delivery and revocation. Each change updates
+the checkpoint only if the previous fingerprint still matches, then commits
+the inbox. This costs a full ledger scan per check and another per change.
+Benchmark with your expected ledger size before adopting it.
+
+The two commits are separate. A crash between them can leave the checkpoint
+ahead, blocking even legitimate deliveries. Treat `CheckpointError` or
+storage errors as a stop condition. The connector reports an uncertain
+outcome. Stop workers, preserve both files and compare with independent
+records. Resume only with a verified matching pair and current revocations.
+Never discard the checkpoint or retry in legacy mode to clear an error.
+The checkpoint cannot reconstruct lost data or detect a coordinated rollback
+of both files. It does not protect against a compromised host or signer.
+
+### Checkpoint benchmark
+
+Run `python -m scripts.benchmark_checkpoint` from the checkout with AEGIS
+installed and Node.js available. This synthetic test uses the test suite's
+Ed25519 provider. Each configuration starts with the listed number of signed
+rows, adds two warmups, then measures 21 sequential new deliveries and their
+immediate lookups. It checks every returned receipt and the final row count.
+Setup, enrollment and permit issuance are outside the timed region.
+
+Median milliseconds from one Windows run with Python 3.13.14 and SQLite 3.53.1
+
+| Starting rows | Accept without | Accept protected | Probe without | Probe protected |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 16.70 | 31.64 | 9.68 | 14.48 |
+| 100 | 14.92 | 31.72 | 7.29 | 14.84 |
+| 1,000 | 14.95 | 70.98 | 7.95 | 35.95 |
+| 10,000 | 16.02 | 539.98 | 7.49 | 285.50 |
+
+The protected path scans the ledger once for a lookup and twice for a new
+delivery. At 10,000 rows this was expensive enough to affect interactive use.
+The machine was shared with other checks during part of the run. Repeat on
+your target storage and workload before setting latency budgets. These figures
+do not measure concurrent throughput.
+
+### Restoring a receiver without checkpoint protection
+
+Duplicate protection depends on retaining the operation record. A backup
+taken after a commit can return its signed receipt. An older backup or a
+missing row yields NOT_FOUND. Reconciliation leaves the outcome uncertain
+and never resends. A signature alone cannot prove the database is current.
+
+The stale snapshot test demonstrates a limitation. A receiver restored to
+before the commit can accept the same still-valid permit as a new delivery.
+Keep restored receivers offline until an independent source confirms the
+ledger and revocations are current. Reconcile missing operations with the
+provider before resuming writes. If evidence is unavailable, keep delivery
+blocked. These are operator steps. The SDK cannot detect rollback by itself.
+
+Retain the operation ID, request digest and signed receipt across the full
+retry and recovery window, including any later authorization for the same
+operation. The 30-second permit lifetime does not define that window.
+The delayed retry test advances the clock by one day and verifies that
+a fresh permit still returns the original receipt when the row survives.

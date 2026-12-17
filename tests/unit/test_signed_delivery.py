@@ -16,6 +16,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
+from aegis import _checkpoint
 from aegis.approval.binding import policy_digest
 from aegis.errors import ToolOutcomeUnknown
 from aegis.models import AuthorizationContext
@@ -198,6 +199,252 @@ class SignedTests(unittest.TestCase):
             db.execute("UPDATE signed_deliveries SET sig=zeroblob(64)")
         with self.assertRaises(ValueError):
             self.open().recover(self.req)
+
+    def test_recovery_refuses_tampered_rows_and_swapped_receipts(self):
+        other = AuthorizationContext.model_validate({**operation(), "request_id": "export-2"})
+        for req in (self.req, other):
+            result = self.box.accept(req, self.issuer.issue(req))
+            self.assertEqual(result.code, Code.CONFIRMED)
+
+        select = "SELECT body,digest,key,ref,sig FROM signed_deliveries WHERE op=?"
+        update = "UPDATE signed_deliveries SET body=?,digest=?,key=?,ref=?,sig=? WHERE op=?"
+        with (
+            closing(sqlite3.connect(self.path)) as db,
+            patch.object(PermitIssuer, "issue") as issue,
+            patch.object(SignedInbox, "accept") as send,
+        ):
+            connector = SignedConnector(self.issuer, send, frozenset([self.r]), self.verify)
+            op = self.req.request_id
+            original = db.execute(select, (op,)).fetchone()
+            second = db.execute(select, (other.request_id,)).fetchone()
+            cases = {
+                "body": (second[0], *original[1:]),
+                "digest": (original[0], second[1], *original[2:]),
+                "key": (*original[:2], self.other, *original[3:]),
+                "reference": (*original[:3], second[3], original[4]),
+                "signature": (*original[:4], second[4]),
+                "truncated signature": (*original[:4], original[4][:-1]),
+                "swapped receipt": (*original[:2], *second[2:]),
+            }
+            for label, row in cases.items():
+                with self.subTest(field=label):
+                    self.assertNotEqual(row, original)
+                    with db:
+                        db.execute(update, (*row, op))
+                    with self.assertRaises(ToolOutcomeUnknown):
+                        connector.reconcile(self.req, self.box.probe)
+                    self.assertEqual(db.execute(select, (op,)).fetchone(), row)
+                    self.assertEqual(self.count(), 2)
+            with db:
+                db.execute(update, (*original, op))
+            recovered = connector.reconcile(self.req, self.box.probe)
+            self.assertEqual(recovered.provider_reference, original[3])
+            issue.assert_not_called()
+            send.assert_not_called()
+
+    def copy_database(self, name):
+        path = self.root / name
+        with closing(sqlite3.connect(self.path)) as source, closing(sqlite3.connect(path)) as dest:
+            source.backup(dest)
+        return path
+
+    def snapshot(self, name):
+        path = self.copy_database(name)
+        return SignedInbox(
+            path, self.target, frozenset([self.a]), self.r, self.signer(self.r), self.verify
+        )
+
+    def test_restored_snapshots_and_missing_operation_never_trigger_resend(self):
+        earlier = self.snapshot("before.db")
+        original = self.box.accept(self.req, self.proof)
+        self.assertEqual(original.code, Code.CONFIRMED)
+        current = self.snapshot("after.db")
+        partial = self.snapshot("missing.db")
+        with closing(sqlite3.connect(self.root / "missing.db")) as db, db:
+            db.execute("DELETE FROM signed_deliveries WHERE op=?", (self.req.request_id,))
+
+        with (
+            patch.object(PermitIssuer, "issue") as issue,
+            patch.object(SignedInbox, "accept") as send,
+        ):
+            connector = SignedConnector(self.issuer, send, frozenset([self.r]), self.verify)
+            for box in (earlier, partial):
+                self.assertEqual(box.probe(self.req), RecoveryState.NOT_FOUND)
+                with self.assertRaises(ToolOutcomeUnknown):
+                    connector.reconcile(self.req, box.probe)
+            recovered = connector.reconcile(self.req, current.probe)
+            self.assertEqual(recovered.provider_reference, original.receipt.reference)
+            issue.assert_not_called()
+            send.assert_not_called()
+
+    def test_delayed_retry_requires_live_permit_and_preserves_receipt(self):
+        original = self.box.accept(self.req, self.proof)
+        self.assertEqual(original.code, Code.CONFIRMED)
+        reopened = self.open()
+        with patch("aegis.signed_delivery.time.time", return_value=self.proof.issued + 86400):
+            self.assertEqual(reopened.accept(self.req, self.proof), Delivery(Code.REFUSED))
+            fresh = self.issuer.issue(self.req)
+            self.assertEqual(
+                reopened.accept(self.req, fresh), Delivery(Code.ALREADY_CONFIRMED, original.receipt)
+            )
+        self.assertEqual(self.count(), 1)
+
+    def test_stale_snapshot_cannot_detect_rolled_back_delivery(self):
+        # Negative control for the SQLite trust boundary, isolated from the live fixture.
+        stale = self.snapshot("stale.db")
+        with patch("aegis.signed_delivery.time.time", return_value=self.proof.issued):
+            original = self.box.accept(self.req, self.proof)
+            replay = stale.accept(self.req, self.proof)
+        self.assertEqual(original.code, Code.CONFIRMED)
+        self.assertEqual(replay.code, Code.CONFIRMED)
+        self.assertNotEqual(replay.receipt, original.receipt)
+
+    def protected(self, path=None, checkpoint=None):
+        return SignedInbox(
+            path or self.path,
+            self.target,
+            frozenset([self.a]),
+            self.r,
+            self.signer(self.r),
+            self.verify,
+            checkpoint=checkpoint or self.root / "witness.db",
+        )
+
+    def test_checkpoint_blocks_restored_database_and_missing_configuration(self):
+        legacy = self.open()
+        self.copy_database("unenrolled.db")
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.open()
+        self.copy_database("before.db")
+        stale = self.protected(self.root / "before.db")
+        original = self.box.accept(self.req, self.proof)
+        self.assertEqual(original.code, Code.CONFIRMED)
+        for path in ("unenrolled.db", "before.db"):
+            with self.assertRaises(_checkpoint.CheckpointError):
+                self.protected(self.root / path)
+        for box in (legacy, stale):
+            with self.assertRaises(_checkpoint.CheckpointError):
+                box.accept(self.req, self.proof)
+            with self.assertRaises(_checkpoint.CheckpointError):
+                box.recover(self.req)
+            with self.assertRaises(_checkpoint.CheckpointError):
+                box.revoke(self.a)
+            connector = SignedConnector(self.issuer, box.accept, frozenset([self.r]), self.verify)
+            with self.assertRaises(ToolOutcomeUnknown):
+                connector.reconcile(self.req, box.probe)
+        self.copy_database("good.db")
+        good = self.protected(self.root / "good.db")
+        self.assertEqual(good.recover(self.req).receipt, original.receipt)
+        self.assertEqual(good.accept(self.req, self.proof).code, Code.ALREADY_CONFIRMED)
+        self.assertEqual(self.count(), 1)
+
+    def test_checkpoint_covers_revocations_and_deleted_rows(self):
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        self.assertEqual(self.box.accept(self.req, self.proof).code, Code.CONFIRMED)
+        self.copy_database("prior.db")
+        prior = self.protected(self.root / "prior.db")
+        self.box.revoke(self.a)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            prior.accept(self.req, self.proof)
+        self.assertEqual(self.protected().accept(self.req, self.proof).code, Code.REFUSED)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("DELETE FROM signed_deliveries")
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.probe(self.req)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept(self.req, self.proof)
+        self.assertEqual(self.count(), 0)
+
+    def test_checkpoint_missing_corrupt_or_unwritable(self):
+        witness = self.root / "witness.db"
+        witness.touch()
+        with self.assertRaises(FileExistsError):
+            self.box.enroll_checkpoint(witness)
+        self.assertEqual(witness.stat().st_size, 0)
+        witness = self.root / "valid.db"
+        self.box.enroll_checkpoint(witness)
+        missing = self.root / "missing.db"
+        with self.assertRaises(sqlite3.Error):
+            self.protected(checkpoint=missing)
+        self.assertFalse(missing.exists())
+        with closing(sqlite3.connect(witness)) as db, db:
+            db.execute(
+                "CREATE TRIGGER stop BEFORE UPDATE ON checkpoint "
+                "BEGIN SELECT RAISE(ABORT,'offline'); END"
+            )
+        with self.assertRaises(sqlite3.Error):
+            self.box.accept(self.req, self.proof)
+        self.assertEqual(self.count(), 0)
+        with closing(sqlite3.connect(witness)) as db, db:
+            db.execute("DELETE FROM checkpoint")
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept(self.req, self.proof)
+        self.assertEqual(self.count(), 0)
+
+    def test_checkpoint_interrupted_between_commits_quarantines_inbox(self):
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        advance = _checkpoint.advance
+
+        def interrupt(*args):
+            advance(*args)
+            raise RuntimeError("interrupted")
+
+        with patch.object(_checkpoint, "advance", interrupt), self.assertRaises(RuntimeError):
+            self.box.accept(self.req, self.proof)
+        self.assertEqual(self.count(), 0)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept(self.req, self.proof)
+
+    def test_checkpoint_only_one_cloned_writer_commits(self):
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        self.copy_database("clone.db")
+        clone = self.protected(self.root / "clone.db")
+        barrier = threading.Barrier(2, timeout=15)
+        advance = _checkpoint.advance
+
+        def simultaneous(*args):
+            barrier.wait()
+            advance(*args)
+
+        def write(box):
+            try:
+                return box.accept(self.req, self.proof).code
+            except _checkpoint.CheckpointError:
+                return None
+
+        with patch.object(_checkpoint, "advance", simultaneous), ThreadPoolExecutor(2) as pool:
+            self.assertCountEqual(pool.map(write, [clone, self.box]), [Code.CONFIRMED, None])
+        with closing(sqlite3.connect(self.root / "clone.db")) as db:
+            other = db.execute("SELECT count(*) FROM signed_deliveries").fetchone()[0]
+        self.assertEqual(self.count() + other, 1)
+
+    def test_checkpoint_shared_writers_keep_one_receipt(self):
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        workers = [self.protected() for _ in range(4)]
+        start = threading.Barrier(4, timeout=15)
+
+        def send(worker):
+            start.wait()
+            return worker.accept(self.req, self.proof)
+
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(send, workers))
+        self.assertCountEqual(
+            [entry.code for entry in results], [Code.CONFIRMED] + [Code.ALREADY_CONFIRMED] * 3
+        )
+        receipt = self.protected().probe(self.req).receipt
+        self.assertTrue(all(entry.receipt == receipt for entry in results))
+        self.assertEqual(self.count(), 1)
+
+    def test_checkpoint_process_exit_before_inbox_commit(self):
+        child = self.run_crash_writer("checkpoint")
+        self.assertEqual(child.returncode, 73)
+        self.assertEqual(self.count(), 0)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
 
     def test_storage_and_signature_failures(self):
         with self.assertRaises(ValueError):
@@ -438,6 +685,8 @@ from aegis.models import AuthorizationContext
 from examples.export_pilot import operation
 case.target = Target('inbox','pilot','a'*64)
 box = case.open()
+if sys.argv[2] == 'checkpoint':
+    box.enroll_checkpoint(case.root / 'witness.db')
 req = AuthorizationContext.model_validate(operation())
 permit = PermitIssuer(case.target,case.a,case.signer(case.a)).issue(req)
 if sys.argv[2] == 'after':
@@ -491,6 +740,62 @@ box.accept(req,permit)
             issue.assert_not_called()
             send.assert_not_called()
         self.assertEqual(self.count(), 1)
+
+    def test_repeated_lost_confirmations_under_writer_contention(self):
+        deliveries = []
+
+        def drop_reply(req, permit):
+            deliveries.append(self.box.accept(req, permit))
+            raise TimeoutError
+
+        connector = SignedConnector(self.issuer, drop_reply, frozenset([self.r]), self.verify)
+
+        def blocked(req):
+            state = self.box.probe(req)
+            self.assertEqual(state, RecoveryState.BUSY)
+            with self.assertRaises(ToolOutcomeUnknown):
+                connector.reconcile(req, lambda _: state)
+
+        def lookup(req):
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                result = self.box.probe(req)
+                if result is not RecoveryState.BUSY:
+                    return result
+                time.sleep(0.01)
+            return RecoveryState.BUSY
+
+        def recover(req, barrier):
+            barrier.wait(timeout=15)
+            return connector.reconcile(req, lookup)
+
+        with (
+            ThreadPoolExecutor(max_workers=4) as pool,
+            closing(sqlite3.connect(self.path)) as db,
+        ):
+            for index in range(12):
+                req = AuthorizationContext.model_validate(
+                    {**operation(), "request_id": f"export-{index}"}
+                )
+                with self.assertRaises(ToolOutcomeUnknown):
+                    connector(req)
+                self.assertEqual(deliveries[-1].code, Code.CONFIRMED)
+                expected = deliveries[-1].receipt.reference
+                with patch.object(PermitIssuer, "issue") as issue:
+                    with db:
+                        db.execute("BEGIN IMMEDIATE")
+                        waiting = [pool.submit(blocked, req) for _ in range(4)]
+                        for future in waiting:
+                            future.result(timeout=15)
+                    start = threading.Barrier(4)
+                    readers = [pool.submit(recover, req, start) for _ in range(4)]
+                    for future in readers:
+                        receipt = future.result(timeout=30)
+                        self.assertEqual(receipt.code, Code.ALREADY_CONFIRMED)
+                        self.assertEqual(receipt.provider_reference, expected)
+                    issue.assert_not_called()
+                self.assertEqual(len(deliveries), index + 1)
+                self.assertEqual(self.count(), index + 1)
 
     def test_three_processes_reconcile_one_commit(self):
         committed = self.box.accept(self.req, self.proof)
