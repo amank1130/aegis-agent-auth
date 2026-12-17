@@ -172,7 +172,110 @@ Never discard the checkpoint or retry in legacy mode to clear an error.
 The checkpoint cannot reconstruct lost data or detect a coordinated rollback
 of both files. It does not protect against a compromised host or signer.
 
-### Checkpoint benchmark
+### Phase 1.3 incremental block hashing (opt-in)
+
+Keep the independent checkpoint and the same trusted host boundary. Existing
+enrollments continue to use the logical v1 hash. To change formats, take all
+workers offline and use one trusted administrative process with the current
+inbox and witness. Verify the starting state independently. Back up both files
+securely. With the enrolled `inbox` above, run this once.
+
+```python
+inbox.set_incremental_checkpoint(enabled=True)
+```
+
+The switch verifies the existing witness under a SQLite writer reservation,
+then replaces its fingerprint using compare-and-swap. New workers read the
+format from the witness on each verification. Older workers cannot verify v2.
+Use `inbox.set_incremental_checkpoint(enabled=False)` offline to convert a
+matching pair back to v1. A mismatch blocks either conversion.
+
+V2 compares a serialized SQLite transaction snapshot with immutable blocks
+in trusted process memory. It reuses SHA-256 hashes only for byte-identical
+64 KiB blocks at the same position. The root covers a version domain, image
+length and the ordered list of fixed-width block hashes. It is recomputed
+and checked against the independent witness even on a warm cache. A cold
+worker hashes every block. The two matching SQLite change counters at offsets
+24 and 92 are normalized because SQLite updates them at commit. Neither is
+used as evidence of freshness. Other changes, including unrelated records,
+schema or page layout changes, can block access.
+
+#### Operating limits
+
+- Requires SQLite serialization support and DELETE journal mode. The image
+  limit is 128 MiB. Monitor page count times page size and convert back to
+  v1 well before that limit. A write crossing the limit fails closed.
+- The cache holds raw database bytes, including potentially sensitive data.
+  Protect process memory and crash dumps. Allow several image-sized buffers
+  per active worker. Every check still reads and compares the complete image.
+  Only block hashing is incremental. This is a single-host experiment.
+- Use byte-preserving offline copies for recovery. SQLite backup, VACUUM,
+  journal-mode changes and SQLite upgrades can change physical bytes.
+  Convert to v1 before planned maintenance. A mismatch requires independent
+  reconciliation. Restoring both witness and inbox together can still defeat
+  freshness checks. Keep the witness outside the database restore domain.
+
+#### Reproduce the comparison
+
+```sh
+python -m scripts.benchmark_checkpoint --compare-incremental --sizes 10000 100000 --samples 7
+```
+
+The benchmark clones a synthetic signed ledger before enrollment, then
+alternates v1 and v2 operations on separate copies. It checks each receipt
+and the final counts. Two warmups precede seven measured deliveries and
+immediate probes per mode. Seeding, enrollment, conversion, permit issuance
+and cold startup are outside the timings.
+
+Median milliseconds on Windows, Python 3.13.14, SQLite 3.53.1
+
+| Seed rows | Phase 1.2 accept | Incremental accept | Phase 1.2 probe | Incremental probe |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 390.69 | 132.73 | 243.58 | 64.06 |
+| 100,000 | 4,446.48 | 982.42 | 2,639.01 | 514.32 |
+
+Other checks shared the test host. These paired warm-cache samples measure
+single-worker latency, not sustained throughput or production reliability.
+
+### Phase 1.2 checkpoint performance
+
+The optimized verifier preserves the v1 fingerprint format. Existing valid
+checkpoints need no migration or re-enrollment. It hashes each delivery in
+one update, validates the expected SQLite field types and byte lengths, and
+requests a 96 MiB SQLite page cache per active protected connection. This is
+a soft limit. Allow for concurrent connections and Python allocations when
+sizing a host. The cache lives only for the connection and never substitutes
+for a digest check. Every lookup still scans all rows and every new delivery
+still checks both the pre-write and post-write ledger.
+
+Run the paired benchmark from a checkout with the SDK installed and Node.js
+available. Use a disposable local machine with room for the synthetic ledger.
+
+```sh
+python -m scripts.benchmark_checkpoint --compare-v1 --sizes 10000 100000 --samples 5
+```
+
+This alternates the reference implementation from commit `3510af4` and the
+current verifier on the same growing SQLite database. Each implementation
+does two warmups, then five timed deliveries with immediate receipt probes.
+The harness checks receipt equality and the final count. It uses the same
+Ed25519 test provider as the original benchmark. Neither variant skips
+verification. The comparison excludes seeding, enrollment and permit issuance.
+
+Paired medians in milliseconds on Windows, Python 3.13.14, SQLite 3.53.1
+
+| Starting rows | Original accept | Optimized accept | Original probe | Optimized probe |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 474.12 | 347.68 | 242.83 | 208.98 |
+| 100,000 | 5,171.00 | 4,276.51 | 2,599.89 | 2,188.47 |
+
+These small samples came from a shared machine with overlapping checks.
+Compare within each pair. The results do not establish throughput or a
+latency guarantee. A separate seven-sample run at 10,000 rows saw no
+speedup under differing loads. At 100,000 rows a protected write still
+takes several seconds and can keep other workers waiting on SQLite.
+
+### Original checkpoint benchmark (3510af4)
 
 Run `python -m scripts.benchmark_checkpoint` from the checkout with AEGIS
 installed and Node.js available. This synthetic test uses the test suite's

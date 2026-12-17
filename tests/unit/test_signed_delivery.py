@@ -1,5 +1,6 @@
 """Real Ed25519 provider fixture. Keys are ephemeral and never leave the Node process."""
 
+import hashlib
 import json
 import multiprocessing
 import shutil
@@ -27,9 +28,49 @@ from aegis.signed_delivery import (
     RecoveryState,
     SignedConnector,
     SignedInbox,
+    SignedReceipt,
     Target,
 )
 from examples.export_pilot import Pilot, operation
+
+
+def seed(case, size):
+    # Bulk-load real signed rows outside the timed region, before enrollment.
+    def rows():
+        for index in range(size):
+            req = case.req.model_copy(update={"request_id": f"seed-{index}"})
+            op, body, digest = case.target.snapshot(req)
+            ref = f"{index:064x}"
+            message = SignedReceipt(case.r, ref, b"").message(digest)
+            yield case.target.receiver, op, body, digest, case.r, ref, case.signer(case.r)(message)
+
+    with closing(sqlite3.connect(case.path)) as db, db:
+        db.executemany("INSERT INTO signed_deliveries VALUES (?,?,?,?,?,?,?)", rows())
+
+
+def reference_digest(db: sqlite3.Connection) -> bytes:
+    h = hashlib.sha256(b"aegis-inbox-v1")
+    for query in (
+        "SELECT identity FROM inbox_enrollment",
+        "SELECT key FROM revoked_issuers ORDER BY key",
+        "SELECT receiver,op,body,digest,key,ref,sig FROM signed_deliveries ORDER BY receiver,op",
+    ):
+        h.update(b"T")
+        for row in db.execute(query):
+            h.update(b"R")
+            for value in row:
+                if isinstance(value, str):
+                    h.update(b"S")
+                    data = value.encode()
+                elif isinstance(value, bytes):
+                    h.update(b"B")
+                    data = value
+                else:
+                    raise _checkpoint.CheckpointError("Invalid inbox record")
+                h.update(len(data).to_bytes(8, "big"))
+                h.update(data)
+    return h.digest()
+
 
 _PROVIDER = """
 const c = require('node:crypto');
@@ -310,6 +351,153 @@ class SignedTests(unittest.TestCase):
             checkpoint=checkpoint or self.root / "witness.db",
         )
 
+    def test_checkpoint_v1_compatibility_and_unrelated_tampering(self):
+        # Independent implementation of the original byte framing. Check the
+        # witness on disk, including enrollment, revocations and ordering.
+        witness = self.root / "witness.db"
+        for op in ("z-last", "a", "middle-123", "a-longer-id"):
+            req = self.req.model_copy(update={"request_id": op})
+            self.assertEqual(self.box.accept(req, self.issuer.issue(req)).code, Code.CONFIRMED)
+        self.box.revoke(self.b)
+        self.box.enroll_checkpoint(witness)
+        self.assertEqual(self.box.accept(self.req, self.proof).code, Code.CONFIRMED)
+        with closing(sqlite3.connect(self.path)) as db, closing(sqlite3.connect(witness)) as other:
+            expected = reference_digest(db)
+            self.assertEqual(other.execute("SELECT digest FROM checkpoint").fetchone(), (expected,))
+            original = db.execute(
+                "SELECT rowid,* FROM signed_deliveries WHERE op='z-last'"
+            ).fetchone()
+            for change in (
+                "body=zeroblob(length(body))",
+                "sig=zeroblob(64)",
+                "sig=zeroblob(63)",
+                "ref=CAST(ref AS BLOB)",
+                "digest=substr(digest,2)",
+                "key=zeroblob(33)",
+                "op='renamed'",
+                "receiver='other'",
+            ):
+                with self.subTest(change=change):
+                    # Only constant expressions above touch this temporary fixture.
+                    with db:
+                        db.execute(f"UPDATE signed_deliveries SET {change} WHERE op='z-last'")
+                    with self.assertRaises(_checkpoint.CheckpointError):
+                        self.box.probe(self.req)
+                    with self.assertRaises(_checkpoint.CheckpointError):
+                        self.box.accept(self.req, self.proof)
+                    with db:
+                        db.execute(
+                            "INSERT OR REPLACE INTO signed_deliveries "
+                            "(rowid,receiver,op,body,digest,key,ref,sig) VALUES (?,?,?,?,?,?,?,?)",
+                            original,
+                        )
+                    self.assertEqual(self.box.probe(self.req).code, Code.ALREADY_CONFIRMED)
+
+    def incremental(self):
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        self.box.set_incremental_checkpoint(enabled=True)
+
+    def test_incremental_round_trip_and_no_downgrade_on_mismatch(self):
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        self.assertEqual(self.box.accept(self.req, self.proof).code, Code.CONFIRMED)
+        for enabled in (True, False, True):
+            self.box.set_incremental_checkpoint(enabled=enabled)
+            self.assertEqual(self.protected().probe(self.req).code, Code.ALREADY_CONFIRMED)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("DELETE FROM signed_deliveries")
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.set_incremental_checkpoint(enabled=False)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
+
+    def test_incremental_witness_write_failure_rolls_back(self):
+        self.incremental()
+        with closing(sqlite3.connect(self.root / "witness.db")) as db, db:
+            db.execute(
+                "CREATE TRIGGER stop BEFORE UPDATE ON checkpoint "
+                "BEGIN SELECT RAISE(ABORT,'offline'); END"
+            )
+        with self.assertRaises(sqlite3.Error):
+            self.box.accept(self.req, self.proof)
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.box.probe(self.req), RecoveryState.NOT_FOUND)
+        self.assertEqual(self.protected().probe(self.req), RecoveryState.NOT_FOUND)
+
+    def test_incremental_upgrade_requires_verified_baseline(self):
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.set_incremental_checkpoint(enabled=True)
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO revoked_issuers VALUES (?)", (self.a,))
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.set_incremental_checkpoint(enabled=True)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
+
+    def test_incremental_warm_cold_and_unrelated_corruption(self):
+        seed(self, 500)
+        self.incremental()
+        before = self.box._blocks._blocks
+        self.assertGreater(len(before), 3)
+        result = self.box.accept(self.req, self.proof)
+        self.assertEqual(result.code, Code.CONFIRMED)
+        after = self.box._blocks._blocks
+        self.assertTrue(any(a is b for a, b in zip(before, after, strict=False)))
+        self.assertTrue(any(a is not b for a, b in zip(before, after, strict=False)))
+        self.assertEqual(self.protected().recover(self.req).receipt, result.receipt)
+        self.assertEqual(self.box.accept(self.req, self.proof).code, Code.ALREADY_CONFIRMED)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE signed_deliveries SET sig=zeroblob(64) WHERE op='seed-225'")
+        for _ in range(2):
+            with self.assertRaises(_checkpoint.CheckpointError):
+                self.box.probe(self.req)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept(self.req, self.proof)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
+        self.assertEqual(self.count(), 501)
+
+    def test_incremental_rollback_and_revocation(self):
+        self.incremental()
+        stale = self.protected(shutil.copyfile(self.path, self.root / "old.db"))
+        self.assertEqual(self.box.accept(self.req, self.proof).code, Code.CONFIRMED)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            stale.accept(self.req, self.proof)
+        prior = self.protected(shutil.copyfile(self.path, self.root / "prior.db"))
+        self.box.revoke(self.a)
+        self.assertEqual(self.protected().accept(self.req, self.proof).code, Code.REFUSED)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            prior.recover(self.req)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("DELETE FROM revoked_issuers")
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept(self.req, self.proof)
+
+    def test_incremental_corrupt_witness_and_limits(self):
+        self.incremental()
+        with patch.object(_checkpoint, "_LIMIT", 1), self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept(self.req, self.proof)
+        self.assertEqual(self.count(), 0)
+        with closing(sqlite3.connect(self.root / "witness.db")) as db, db:
+            db.execute("UPDATE checkpoint SET digest=?", (b"AEGIS2:bad",))
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept(self.req, self.proof)
+        self.assertEqual(self.count(), 0)
+
+    def test_incremental_wal_upgrade_refused(self):
+        self.box.enroll_checkpoint(self.root / "witness.db")
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("PRAGMA journal_mode=WAL").fetchone(), ("wal",))
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.set_incremental_checkpoint(enabled=True)
+        self.assertEqual(self.protected().probe(self.req), RecoveryState.NOT_FOUND)
+
+    def test_incremental_process_exit_quarantines_inbox(self):
+        self.assertEqual(self.run_crash_writer("incremental").returncode, 73)
+        self.assertEqual(self.count(), 0)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
+
     def test_checkpoint_blocks_restored_database_and_missing_configuration(self):
         legacy = self.open()
         self.copy_database("unenrolled.db")
@@ -401,6 +589,14 @@ class SignedTests(unittest.TestCase):
     def test_checkpoint_only_one_cloned_writer_commits(self):
         self.box.enroll_checkpoint(self.root / "witness.db")
         self.copy_database("clone.db")
+        self.check_cloned_writers()
+
+    def test_incremental_cloned_writers(self):
+        self.incremental()
+        shutil.copyfile(self.path, self.root / "clone.db")
+        self.check_cloned_writers()
+
+    def check_cloned_writers(self):
         clone = self.protected(self.root / "clone.db")
         barrier = threading.Barrier(2, timeout=15)
         advance = _checkpoint.advance
@@ -423,6 +619,13 @@ class SignedTests(unittest.TestCase):
 
     def test_checkpoint_shared_writers_keep_one_receipt(self):
         self.box.enroll_checkpoint(self.root / "witness.db")
+        self.check_shared_writers()
+
+    def test_incremental_shared_writers(self):
+        self.incremental()
+        self.check_shared_writers()
+
+    def check_shared_writers(self):
         workers = [self.protected() for _ in range(4)]
         start = threading.Barrier(4, timeout=15)
 
@@ -685,8 +888,10 @@ from aegis.models import AuthorizationContext
 from examples.export_pilot import operation
 case.target = Target('inbox','pilot','a'*64)
 box = case.open()
-if sys.argv[2] == 'checkpoint':
+if sys.argv[2] in ('checkpoint', 'incremental'):
     box.enroll_checkpoint(case.root / 'witness.db')
+if sys.argv[2] == 'incremental':
+    box.set_incremental_checkpoint(enabled=True)
 req = AuthorizationContext.model_validate(operation())
 permit = PermitIssuer(case.target,case.a,case.signer(case.a)).issue(req)
 if sys.argv[2] == 'after':

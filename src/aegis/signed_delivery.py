@@ -183,6 +183,7 @@ class SignedInbox:
     ):
         self.target = target
         self._path = path.resolve()
+        self._blocks = _checkpoint.BlockCache()
         self._checkpoint = checkpoint.resolve() if checkpoint is not None else None
         if self._checkpoint == self._path:
             raise ValueError("Use a separate checkpoint file")
@@ -196,7 +197,7 @@ class SignedInbox:
         if self._checkpoint is not None:
             with closing(self._connect()) as db:
                 db.execute("BEGIN")
-                _checkpoint.verify(db, self._checkpoint)
+                _checkpoint.verify(db, self._checkpoint, self._blocks)
             return
         with closing(sqlite3.connect(self._path)) as db:
             _checkpoint.verify(db, None)
@@ -217,13 +218,26 @@ class SignedInbox:
             _checkpoint.enroll(db, checkpoint)
         self._checkpoint = checkpoint
 
+    def set_incremental_checkpoint(self, *, enabled: bool) -> None:
+        """Offline conversion of a verified witness. Never re-enroll on mismatch."""
+        if type(enabled) is not bool:
+            raise TypeError("Expected a boolean")
+        if self._checkpoint is None:
+            raise CheckpointError("Enroll a checkpoint before conversion")
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            previous = _checkpoint.verify(db, self._checkpoint, self._blocks)
+            _checkpoint.advance(db, self._checkpoint, previous, self._blocks, incremental=enabled)
+        if not enabled:
+            self._blocks = _checkpoint.BlockCache()
+
     def revoke(self, key: bytes) -> None:
         """Administrative only. Persistently revoke the key for all workers sharing this DB."""
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            previous = _checkpoint.verify(db, self._checkpoint)
+            previous = _checkpoint.verify(db, self._checkpoint, self._blocks)
             db.execute("INSERT OR IGNORE INTO revoked_issuers VALUES (?)", (_key(key),))
-            _checkpoint.advance(db, self._checkpoint, previous)
+            _checkpoint.advance(db, self._checkpoint, previous, self._blocks)
 
     def _lookup(self, db: sqlite3.Connection, op: str, body: bytes, digest: str) -> Delivery | None:
         row = db.execute(
@@ -252,7 +266,7 @@ class SignedInbox:
         """Authenticated host only. Read without re-executing or requiring a live permit."""
         with closing(self._connect()) as db:
             db.execute("BEGIN")
-            _checkpoint.verify(db, self._checkpoint)
+            _checkpoint.verify(db, self._checkpoint, self._blocks)
             return self._lookup(db, *self.target.snapshot(request))
 
     def probe(self, request: AuthorizationContext) -> Delivery | RecoveryState:
@@ -275,7 +289,7 @@ class SignedInbox:
                         return RecoveryState.IN_PROGRESS
                     return RecoveryState.BUSY
                 raise
-            _checkpoint.verify(db, self._checkpoint)
+            _checkpoint.verify(db, self._checkpoint, self._blocks)
             return self._lookup(db, *snapshot) or RecoveryState.NOT_FOUND
 
     def accept(self, request: AuthorizationContext, permit: object) -> Delivery:
@@ -295,7 +309,7 @@ class SignedInbox:
             return refused
         with ExitStack() as cleanup, closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            previous = _checkpoint.verify(db, self._checkpoint)
+            previous = _checkpoint.verify(db, self._checkpoint, self._blocks)
             if db.execute("SELECT 1 FROM revoked_issuers WHERE key=?", (key,)).fetchone():
                 return refused
             if not 0 <= int(time.time()) - permit.issued < 30:
@@ -317,7 +331,7 @@ class SignedInbox:
                 "INSERT INTO signed_deliveries VALUES (?,?,?,?,?,?,?)",
                 (self.target.receiver, op, body, digest, self._receipt_key, ref, receipt.signature),
             )
-            _checkpoint.advance(db, self._checkpoint, previous)
+            _checkpoint.advance(db, self._checkpoint, previous, self._blocks)
         return Delivery(ReceiptCode.CONFIRMED, receipt)
 
 
