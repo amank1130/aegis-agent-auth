@@ -180,10 +180,11 @@ class SignedInbox:
         previous_receipt_keys: frozenset[bytes] = frozenset(),
         *,
         checkpoint: Path | None = None,
+        checkpoint_max_bytes: int = _checkpoint.DEFAULT_IMAGE_LIMIT,
     ):
         self.target = target
         self._path = path.resolve()
-        self._blocks = _checkpoint.BlockCache()
+        self._blocks = _checkpoint.BlockCache(checkpoint_max_bytes)
         self._checkpoint = checkpoint.resolve() if checkpoint is not None else None
         if self._checkpoint == self._path:
             raise ValueError("Use a separate checkpoint file")
@@ -229,7 +230,7 @@ class SignedInbox:
             previous = _checkpoint.verify(db, self._checkpoint, self._blocks)
             _checkpoint.advance(db, self._checkpoint, previous, self._blocks, incremental=enabled)
         if not enabled:
-            self._blocks = _checkpoint.BlockCache()
+            self._blocks = _checkpoint.BlockCache(self._blocks.max_bytes)
 
     def revoke(self, key: bytes) -> None:
         """Administrative only. Persistently revoke the key for all workers sharing this DB."""

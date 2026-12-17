@@ -475,7 +475,10 @@ class SignedTests(unittest.TestCase):
 
     def test_incremental_corrupt_witness_and_limits(self):
         self.incremental()
-        with patch.object(_checkpoint, "_LIMIT", 1), self.assertRaises(_checkpoint.CheckpointError):
+        with (
+            patch.object(self.box._blocks, "max_bytes", 1),
+            self.assertRaises(_checkpoint.CheckpointError),
+        ):
             self.box.accept(self.req, self.proof)
         self.assertEqual(self.count(), 0)
         with closing(sqlite3.connect(self.root / "witness.db")) as db, db:
@@ -483,6 +486,88 @@ class SignedTests(unittest.TestCase):
         with self.assertRaises(_checkpoint.CheckpointError):
             self.box.accept(self.req, self.proof)
         self.assertEqual(self.count(), 0)
+
+    def test_incremental_invalid_capacity_rejected(self):
+        for limit in (False, True, 0, -1, 1.5, "128", None):
+            with self.subTest(limit=limit), self.assertRaises(ValueError):
+                SignedInbox(
+                    self.path,
+                    self.target,
+                    frozenset([self.a]),
+                    self.r,
+                    self.signer(self.r),
+                    self.verify,
+                    checkpoint_max_bytes=limit,
+                )
+
+    def test_incremental_limit_checked_before_serialization(self):
+        from unittest.mock import Mock
+
+        db = Mock()
+        db.execute.return_value.fetchone.side_effect = [("delete",), (4096,), (32769,)]
+        with self.assertRaises(_checkpoint.CheckpointError):
+            _checkpoint.BlockCache().digest(db)
+        db.serialize.assert_not_called()
+
+    def test_incremental_cache_bound_does_not_change_root(self):
+        seed(self, 500)
+        self.incremental()
+        with closing(self.box._connect()) as db:
+            db.execute("BEGIN")
+            full = self.box._blocks.digest(db)
+            for blocks in (0, 1, 2, 64):
+                with (
+                    self.subTest(blocks=blocks),
+                    patch.object(_checkpoint, "_CACHED_BLOCKS", blocks),
+                ):
+                    self.assertEqual(self.box._blocks.digest(db), full)
+                    self.assertLessEqual(len(self.box._blocks._blocks), blocks)
+        self.assertEqual(self.box.accept(self.req, self.proof).code, Code.CONFIRMED)
+
+    def test_incremental_uncached_suffix_is_verified_every_time(self):
+        seed(self, 500)
+        self.incremental()
+        with patch.object(_checkpoint, "_CACHED_BLOCKS", 1):
+            self.assertEqual(self.box.probe(self.req), RecoveryState.NOT_FOUND)
+            self.assertEqual(len(self.box._blocks._blocks), 1)
+            self.assertEqual(self.box.accept(self.req, self.proof).code, Code.CONFIRMED)
+            cached = self.box._blocks._blocks[0][0]
+            with closing(sqlite3.connect(self.path)) as db, db:
+                db.execute("UPDATE signed_deliveries SET sig=zeroblob(64) WHERE op='seed-450'")
+            with self.assertRaises(_checkpoint.CheckpointError):
+                self.box.probe(self.req)
+            self.assertEqual(self.box._blocks._blocks[0][0], cached)
+            with self.assertRaises(_checkpoint.CheckpointError):
+                self.box.accept(self.req, self.proof)
+            with self.assertRaises(_checkpoint.CheckpointError):
+                self.box.revoke(self.a)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
+
+    def test_incremental_limit_crossing_keeps_previous_witness(self):
+        self.incremental()
+        box = SignedInbox(
+            self.path,
+            self.target,
+            frozenset([self.a]),
+            self.r,
+            self.signer(self.r),
+            self.verify,
+            checkpoint=self.root / "witness.db",
+            checkpoint_max_bytes=self.path.stat().st_size,
+        )
+        raw = self.req.model_dump(mode="json")
+        raw["arguments"] = {"large": ["x" * 4000] * 7}
+        req = AuthorizationContext.model_validate(raw)
+        permit = self.issuer.issue(req)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            box.accept(req, permit)
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.protected().probe(req), RecoveryState.NOT_FOUND)
+        self.assertEqual(self.box.accept(req, permit).code, Code.CONFIRMED)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            box.probe(req)
+        self.assertEqual(self.count(), 1)
 
     def test_incremental_wal_upgrade_refused(self):
         self.box.enroll_checkpoint(self.root / "witness.db")

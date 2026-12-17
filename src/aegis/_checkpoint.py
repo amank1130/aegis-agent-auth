@@ -12,14 +12,18 @@ class CheckpointError(RuntimeError):
 
 
 _BLOCK = 65536
-_LIMIT = 128 * 1024 * 1024
+DEFAULT_IMAGE_LIMIT = 128 * 1024 * 1024
+_CACHED_BLOCKS = (4 * 1024 * 1024) // _BLOCK
 _V2 = b"AEGIS2:"
 
 
 class BlockCache:
     """Immutable blocks in trusted process memory. Always check the witness."""
 
-    def __init__(self) -> None:
+    def __init__(self, max_bytes: int = DEFAULT_IMAGE_LIMIT) -> None:
+        if type(max_bytes) is not int or max_bytes < 1:
+            raise ValueError("Expected a positive SQLite image byte limit")
+        self.max_bytes = max_bytes
         self._blocks: tuple[tuple[bytes, bytes], ...] = ()
 
     def digest(self, db: sqlite3.Connection) -> bytes:
@@ -29,7 +33,7 @@ class BlockCache:
             raise CheckpointError("Incremental checkpoints require DELETE journal mode")
         size = db.execute("PRAGMA main.page_size").fetchone()[0]
         pages = db.execute("PRAGMA main.page_count").fetchone()[0]
-        if not 0 < size * pages <= _LIMIT:
+        if not 0 < size * pages <= self.max_bytes:
             raise CheckpointError("Incremental checkpoint image size out of range")
         image = db.serialize()
         if len(image) != size * pages or image[24:28] != image[92:96]:
@@ -39,7 +43,13 @@ class BlockCache:
         old = self._blocks
         blocks = []
         root = hashlib.sha256(b"aegis-image-v2" + len(image).to_bytes(8, "big"))
+        view = memoryview(image)
         for index, offset in enumerate(range(0, len(image), _BLOCK)):
+            # Never retain a view into the full image. Rehash the uncached
+            # suffix directly from the transaction, including partial blocks.
+            if offset and index >= _CACHED_BLOCKS:
+                root.update(hashlib.sha256(view[offset : offset + _BLOCK]).digest())
+                continue
             data = image[offset : offset + _BLOCK]
             if not offset:
                 data = data[:24] + bytes(4) + data[28:92] + bytes(4) + data[96:]
@@ -47,7 +57,8 @@ class BlockCache:
                 entry = old[index]
             else:
                 entry = (data, hashlib.sha256(data).digest())
-            blocks.append(entry)
+            if index < _CACHED_BLOCKS:
+                blocks.append(entry)
             root.update(entry[1])
         self._blocks = tuple(blocks)
         return _V2 + root.digest()

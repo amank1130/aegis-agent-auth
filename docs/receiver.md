@@ -202,20 +202,79 @@ schema or page layout changes, can block access.
 
 #### Operating limits
 
-- Requires SQLite serialization support and DELETE journal mode. The image
-  limit is 128 MiB. Monitor page count times page size and convert back to
-  v1 well before that limit. A write crossing the limit fails closed.
-- The cache holds raw database bytes, including potentially sensitive data.
-  Protect process memory and crash dumps. Allow several image-sized buffers
-  per active worker. Every check still reads and compares the complete image.
-  Only block hashing is incremental. This is a single-host experiment.
+- Requires SQLite serialization support and DELETE journal mode. The default
+  image limit is 128 MiB. Monitor page count times page size. A write crossing
+  the configured limit rolls back before the checkpoint changes.
+- Protect process memory and crash dumps. Allow several image-sized buffers
+  per active worker. Every check still reads the complete image. This is a
+  single-host experiment.
 - Use byte-preserving offline copies for recovery. SQLite backup, VACUUM,
   journal-mode changes and SQLite upgrades can change physical bytes.
   Convert to v1 before planned maintenance. A mismatch requires independent
   reconciliation. Restoring both witness and inbox together can still defeat
   freshness checks. Keep the witness outside the database restore domain.
 
-#### Reproduce the comparison
+### Phase 1.4 resource limits and concurrent workloads
+
+Each inbox retains at most 64 blocks of 64 KiB (4 MiB of raw block data,
+plus hashes and object overhead). The receiver rehashes the rest directly
+from the current serialized image. The witness format is unchanged. This
+reduces retained memory at the cost of additional hashing. It does not bound
+peak process memory to 4 MiB. SQLite and Python still allocate full snapshots.
+
+To run above the default size, set a positive integer byte budget in the
+trusted host configuration on every worker before growth. For example,
+pass `checkpoint_max_bytes=192 * 1024 * 1024` alongside `checkpoint=witness`
+to `SignedInbox`. Do not take this value from an agent. Measure memory with
+the intended number of workers first. A worker with a lower limit refuses
+oversized images even if another worker accepted them. Reopen with sufficient
+capacity and the same witness to recover, or convert a verified pair back
+to v1 offline. Never re-enroll to bypass a mismatch.
+
+Run these trials from a checkout with Node.js and the SDK available.
+The capacity trial needs room for a temporary signed database over 128 MiB.
+
+```sh
+python -m scripts.benchmark_capacity memory
+python -m scripts.benchmark_capacity capacity
+python -m scripts.benchmark_capacity contention --seconds 60
+python -m scripts.benchmark_capacity independent --seconds 60
+```
+
+The load trials start with 1,000 signed rows. Four threads use separate
+inboxes and one local SQLite file. Each round synchronizes submissions,
+probes for a receipt before using replies and checks every result. The
+contention trial uses one ID per round. The independent trial uses four.
+Targets are at least two distinct operations per second and a 95th percentile
+round time below three seconds, with zero duplicates or mismatched receipts.
+Round time includes permit issuance, contention and reconciliation.
+
+Local results on Windows with Python 3.13.14 and SQLite 3.53.1
+
+| Trial | Duration | Submissions | Distinct deliveries | Operations/s | Round p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Same ID | 60.09 s | 1,608 | 402 | 6.69 | 225 ms |
+| Same ID repeat | 60.01 s | 1,640 | 410 | 6.83 | 217 ms |
+| Independent IDs | 60.19 s | 892 | 892 | 14.82 | 458 ms |
+
+All three runs matched the expected row counts and receipts. The trials
+use a shared signing provider on one machine. They do not establish latency
+under sustained load at the larger capacity or across independent hosts.
+
+With a 54.8 MiB signed fixture, the memory trial compared a full block cache
+with the bounded cache on the same database. Retained block bytes fell from
+54.8 to 4 MiB. Peak Python allocations during open and probe fell from 109.9
+to 59.0 MiB. These are tracemalloc measurements, excluding native SQLite
+allocations and other process memory.
+
+The separate capacity trial used 5,000 synthetic signed rows (136.9 MiB)
+with a 192 MiB budget. The default limit refused the image. The larger
+budget allowed a new delivery, cold recovery and duplicate detection.
+Changing an unrelated signature near the end blocked verification. Two
+single delivery measurements took 2.85 and 3.17 seconds. Large-image
+verification remains expensive.
+
+#### Reproduce the historical Phase 1.3 comparison
 
 ```sh
 python -m scripts.benchmark_checkpoint --compare-incremental --sizes 10000 100000 --samples 7
