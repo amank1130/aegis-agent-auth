@@ -3,6 +3,7 @@
 import hashlib
 import secrets
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 
@@ -15,6 +16,28 @@ _BLOCK = 65536
 DEFAULT_IMAGE_LIMIT = 128 * 1024 * 1024
 _CACHED_BLOCKS = (4 * 1024 * 1024) // _BLOCK
 _V2 = b"AEGIS2:"
+_PARALLEL_THRESHOLD = 32 * 1024 * 1024
+
+
+def _leaf_hashes(view: memoryview) -> bytes:
+    return b"".join(
+        hashlib.sha256(view[offset : offset + _BLOCK]).digest()
+        for offset in range(0, len(view), _BLOCK)
+    )
+
+
+def _suffix_hashes(view: memoryview) -> bytes:
+    """Hash disjoint, block-aligned spans of the same immutable snapshot."""
+    if len(view) < _PARALLEL_THRESHOLD:
+        return _leaf_hashes(view)
+    span = ((len(view) + 3 * _BLOCK - 1) // (3 * _BLOCK)) * _BLOCK
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(_leaf_hashes, view[:span])
+        second = pool.submit(_leaf_hashes, view[span : 2 * span])
+        last = _leaf_hashes(view[2 * span :])
+        # Preserve v2 block order regardless of completion order. Propagate
+        # worker failures before any witness write, even if other spans finished.
+        return first.result() + second.result() + last
 
 
 class BlockCache:
@@ -44,12 +67,8 @@ class BlockCache:
         blocks = []
         root = hashlib.sha256(b"aegis-image-v2" + len(image).to_bytes(8, "big"))
         view = memoryview(image)
-        for index, offset in enumerate(range(0, len(image), _BLOCK)):
-            # Never retain a view into the full image. Rehash the uncached
-            # suffix directly from the transaction, including partial blocks.
-            if offset and index >= _CACHED_BLOCKS:
-                root.update(hashlib.sha256(view[offset : offset + _BLOCK]).digest())
-                continue
+        prefix = max(1, _CACHED_BLOCKS) * _BLOCK
+        for index, offset in enumerate(range(0, min(prefix, len(image)), _BLOCK)):
             data = image[offset : offset + _BLOCK]
             if not offset:
                 data = data[:24] + bytes(4) + data[28:92] + bytes(4) + data[96:]
@@ -60,6 +79,8 @@ class BlockCache:
             if index < _CACHED_BLOCKS:
                 blocks.append(entry)
             root.update(entry[1])
+        if len(image) > prefix:
+            root.update(_suffix_hashes(view[prefix:]))
         self._blocks = tuple(blocks)
         return _V2 + root.digest()
 

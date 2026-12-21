@@ -294,46 +294,98 @@ class SignedInbox:
             return self._lookup(db, *snapshot) or RecoveryState.NOT_FOUND
 
     def accept(self, request: AuthorizationContext, permit: object) -> Delivery:
-        refused = Delivery(ReceiptCode.REFUSED)
-        if type(permit) is not Permit:
-            return refused
+        return self.accept_batch(((request, permit),))[0]
+
+    def accept_batch(
+        self, items: tuple[tuple[AuthorizationContext, object], ...]
+    ) -> tuple[Delivery, ...]:
+        """Commit one to four independently authorized SQLite requests as a unit."""
+        if type(items) is not tuple or not 1 <= len(items) <= 4:
+            raise ValueError("Expected one to four request/permit pairs")
+        refused = (Delivery(ReceiptCode.REFUSED),) * len(items)
+        snapshots: dict[str, tuple[bytes, str]] = {}
+        order: list[str] = []
+        credentials: list[tuple[bytes, int]] = []
         try:
-            op, body, digest = self.target.snapshot(request)
-            key = _key(permit.public_key)
-            if (
-                key not in self._issuers
-                or self._verify(key, permit.message(digest), _signature(permit.signature))
-                is not True
-            ):
-                return refused
+            for item in items:
+                if type(item) is not tuple or len(item) != 2:
+                    return refused
+                request, permit = item
+                if type(permit) is not Permit:
+                    return refused
+                op, body, digest = self.target.snapshot(request)
+                key = _key(permit.public_key)
+                proof = Permit(key, permit.issued, permit.nonce, permit.signature)
+                if (
+                    key not in self._issuers
+                    or self._verify(key, proof.message(digest), _signature(proof.signature))
+                    is not True
+                    or snapshots.setdefault(op, (body, digest)) != (body, digest)
+                ):
+                    return refused
+                credentials.append((key, proof.issued))
+                order.append(op)
         except Exception:
             return refused
+
+        def expired() -> bool:
+            now = int(time.time())
+            return any(not 0 <= now - issued < 30 for _, issued in credentials)
+
         with ExitStack() as cleanup, closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             previous = _checkpoint.verify(db, self._checkpoint, self._blocks)
-            if db.execute("SELECT 1 FROM revoked_issuers WHERE key=?", (key,)).fetchone():
+            if expired() or any(
+                db.execute("SELECT 1 FROM revoked_issuers WHERE key=?", (key,)).fetchone()
+                for key, _ in credentials
+            ):
                 return refused
-            if not 0 <= int(time.time()) - permit.issued < 30:
+            results: dict[str, Delivery] = {}
+            for op, (body, digest) in snapshots.items():
+                prior = self._lookup(db, op, body, digest)
+                if prior is not None:
+                    if prior.code == ReceiptCode.CONFLICT:
+                        return (prior,) * len(items)
+                    results[op] = prior
+            changed = False
+            for op, (body, digest) in snapshots.items():
+                if op in results:
+                    continue
+                identity = (os.getpid(), self._path, self.target.receiver, op)
+                marker = (digest, object())
+                cleanup.callback(_forget, identity, marker)
+                with _active_lock:
+                    _active[identity] = marker
+                ref = secrets.token_hex(32)
+                msg = SignedReceipt(self._receipt_key, ref, b"").message(digest)
+                receipt = SignedReceipt(self._receipt_key, ref, _signature(self._sign(msg)))
+                if not self._valid(receipt, digest):
+                    raise ValueError("Invalid receiver signing configuration")
+                db.execute(
+                    "INSERT INTO signed_deliveries VALUES (?,?,?,?,?,?,?)",
+                    (
+                        self.target.receiver,
+                        op,
+                        body,
+                        digest,
+                        self._receipt_key,
+                        ref,
+                        receipt.signature,
+                    ),
+                )
+                results[op] = Delivery(ReceiptCode.CONFIRMED, receipt)
+                changed = True
+            if expired():
+                db.rollback()
                 return refused
-            prior = self._lookup(db, op, body, digest)
-            if prior is not None:
-                return prior
-            identity = (os.getpid(), self._path, self.target.receiver, op)
-            marker = (digest, object())
-            cleanup.callback(_forget, identity, marker)
-            with _active_lock:
-                _active[identity] = marker
-            ref = secrets.token_hex(32)
-            msg = SignedReceipt(self._receipt_key, ref, b"").message(digest)
-            receipt = SignedReceipt(self._receipt_key, ref, _signature(self._sign(msg)))
-            if not self._valid(receipt, digest):
-                raise ValueError("Invalid receiver signing configuration")
-            db.execute(
-                "INSERT INTO signed_deliveries VALUES (?,?,?,?,?,?,?)",
-                (self.target.receiver, op, body, digest, self._receipt_key, ref, receipt.signature),
-            )
-            _checkpoint.advance(db, self._checkpoint, previous, self._blocks)
-        return Delivery(ReceiptCode.CONFIRMED, receipt)
+            if changed:
+                _checkpoint.advance(db, self._checkpoint, previous, self._blocks)
+
+        replies = []
+        for op in order:
+            replies.append(results[op])
+            results[op] = Delivery(ReceiptCode.ALREADY_CONFIRMED, results[op].receipt)
+        return tuple(replies)
 
 
 class SignedConnector:

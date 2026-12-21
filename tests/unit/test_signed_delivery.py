@@ -144,6 +144,117 @@ class SignedTests(unittest.TestCase):
         with closing(sqlite3.connect(self.path)) as db:
             return db.execute("SELECT count(*) FROM signed_deliveries").fetchone()[0]
 
+    def batch_items(self):
+        requests = [self.req.model_copy(update={"request_id": f"item-{i}"}) for i in range(4)]
+        return tuple((req, self.issuer.issue(req)) for req in requests)
+
+    def test_batch_limits_independent_permits_and_conflicts(self):
+        self.incremental()
+        pairs = self.batch_items()
+        for malformed in ((), pairs * 2, list(pairs)):
+            with self.assertRaises(ValueError):
+                self.box.accept_batch(malformed)
+        req, proof = pairs[0]
+        altered = req.model_copy(update={"tool_revision": "other"})
+        for bad in (
+            (req, "ALLOW"),
+            (req, pairs[1][1]),
+            (req, replace(proof, signature=b"x" * 64)),
+            (altered, self.issuer.issue(altered)),
+            (req,),
+        ):
+            self.assertEqual(
+                self.box.accept_batch((*pairs[:3], bad)), (Delivery(Code.REFUSED),) * 4
+            )
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.box.accept(req, proof).code, Code.CONFIRMED)
+        conflict = (altered, self.issuer.issue(altered))
+        self.assertEqual(
+            self.box.accept_batch((pairs[1], conflict)), (Delivery(Code.CONFLICT),) * 2
+        )
+        self.assertEqual(self.count(), 1)
+
+    def test_batch_expiration_and_revocation_roll_back_group(self):
+        self.incremental()
+        pairs = self.batch_items()
+        now = pairs[-1][1].issued
+        with patch("aegis.signed_delivery.time.time", side_effect=[now, now + 30]):
+            self.assertEqual(self.box.accept_batch(pairs), (Delivery(Code.REFUSED),) * 4)
+        self.assertEqual(self.count(), 0)
+        other = PermitIssuer(self.target, self.b, self.signer(self.b))
+        revoked = (pairs[0][0], other.issue(pairs[0][0]))
+        self.box.revoke(self.b)
+        self.assertEqual(
+            self.box.accept_batch((*pairs[:3], revoked)), (Delivery(Code.REFUSED),) * 4
+        )
+        self.assertEqual(self.protected().probe(pairs[0][0]), RecoveryState.NOT_FOUND)
+        self.assertEqual(self.count(), 0)
+
+    def test_batch_partial_failure_and_checkpoint_failure_leave_no_effect(self):
+        self.incremental()
+        pairs = self.batch_items()
+        sign = self.box._sign
+        calls = 0
+
+        def fail_last(message):
+            nonlocal calls
+            calls += 1
+            if calls == 4:
+                raise RuntimeError("signer offline")
+            return sign(message)
+
+        with patch.object(self.box, "_sign", fail_last), self.assertRaises(RuntimeError):
+            self.box.accept_batch(pairs)
+        self.assertEqual(calls, 4)
+        self.assertEqual(self.count(), 0)
+        with (
+            patch.object(_checkpoint, "advance", side_effect=sqlite3.OperationalError),
+            self.assertRaises(sqlite3.OperationalError),
+        ):
+            self.box.accept_batch(pairs)
+        self.assertEqual(self.count(), 0)
+        for req, _ in pairs:
+            self.assertEqual(self.protected().probe(req), RecoveryState.NOT_FOUND)
+
+    def test_batch_mixed_duplicates_and_tampering(self):
+        self.incremental()
+        a, b, c, d = self.batch_items()
+        existing = self.box.accept(*a)
+        results = self.box.accept_batch((b, a, b, c))
+        self.assertEqual(
+            [r.code for r in results],
+            [Code.CONFIRMED, Code.ALREADY_CONFIRMED, Code.ALREADY_CONFIRMED, Code.CONFIRMED],
+        )
+        self.assertEqual(results[1].receipt, existing.receipt)
+        self.assertEqual(results[0].receipt, results[2].receipt)
+        self.assertEqual(self.count(), 3)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("DELETE FROM signed_deliveries WHERE op=?", (a[0].request_id,))
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.box.accept_batch((d, b))
+        self.assertEqual(self.count(), 2)
+
+    def test_batch_concurrent_replay_recovers_same_receipts(self):
+        self.incremental()
+        pairs = self.batch_items()
+        boxes = [self.protected() for _ in range(4)]
+        start = threading.Barrier(4, timeout=15)
+
+        def send(box):
+            start.wait()
+            return box.accept_batch(pairs)
+
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(send, boxes))
+        self.assertEqual(self.count(), 4)
+        for index, (request, _) in enumerate(pairs):
+            receipt = self.protected().probe(request).receipt
+            self.assertCountEqual(
+                [row[index].code for row in results],
+                [Code.CONFIRMED] + [Code.ALREADY_CONFIRMED] * 3,
+            )
+            self.assertTrue(all(row[index].receipt == receipt for row in results))
+
     def test_forgery_and_binding(self):
         p = self.proof
         for item in [
@@ -569,6 +680,72 @@ class SignedTests(unittest.TestCase):
             box.probe(req)
         self.assertEqual(self.count(), 1)
 
+    def test_parallel_leaf_hashes_match_serial_at_boundaries(self):
+        block = _checkpoint._BLOCK
+        data = memoryview(b"".join(bytes([i]) * block for i in range(13)))
+        with patch.object(_checkpoint, "_PARALLEL_THRESHOLD", 3 * block):
+            for size in (0, 1, 3 * block - 1, 3 * block, 3 * block + 1, 10 * block, len(data) - 1):
+                with self.subTest(size=size):
+                    expected = b"".join(
+                        hashlib.sha256(data[i : min(i + block, size)]).digest()
+                        for i in range(0, size, block)
+                    )
+                    self.assertEqual(_checkpoint._suffix_hashes(data[:size]), expected)
+
+    def test_parallel_delivery_reopens_serially_and_detects_unrelated_changes(self):
+        seed(self, 500)
+        self.incremental()
+        with (
+            patch.object(_checkpoint, "_CACHED_BLOCKS", 1),
+            patch.object(_checkpoint, "_PARALLEL_THRESHOLD", 1),
+        ):
+            pairs = self.batch_items()
+            results = self.box.accept_batch(pairs)
+            self.assertEqual([r.code for r in results], [Code.CONFIRMED] * 4)
+        serial = self.protected()
+        for (req, _), result in zip(pairs, results, strict=True):
+            self.assertEqual(serial.recover(req).receipt, result.receipt)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE signed_deliveries SET sig=zeroblob(64) WHERE op='seed-250'")
+        with (
+            patch.object(_checkpoint, "_CACHED_BLOCKS", 1),
+            patch.object(_checkpoint, "_PARALLEL_THRESHOLD", 1),
+        ):
+            with self.assertRaises(_checkpoint.CheckpointError):
+                self.box.probe(self.req)
+            with self.assertRaises(_checkpoint.CheckpointError):
+                self.box.accept_batch(pairs)
+
+    def test_parallel_worker_failure_before_witness_write_rolls_back_batch(self):
+        seed(self, 500)
+        self.incremental()
+        pairs = self.batch_items()
+        original = _checkpoint._leaf_hashes
+        owner = threading.current_thread()
+        writing = threading.Event()
+        advance = _checkpoint.advance
+
+        def begin_advance(*args):
+            writing.set()
+            advance(*args)
+
+        def failing_worker(view):
+            if writing.is_set() and threading.current_thread() is not owner:
+                raise RuntimeError("hash worker failed")
+            return original(view)
+
+        with (
+            patch.object(_checkpoint, "_CACHED_BLOCKS", 1),
+            patch.object(_checkpoint, "_PARALLEL_THRESHOLD", 1),
+            patch.object(_checkpoint, "advance", begin_advance),
+            patch.object(_checkpoint, "_leaf_hashes", failing_worker),
+            self.assertRaisesRegex(RuntimeError, "hash worker failed"),
+        ):
+            self.box.accept_batch(pairs)
+        self.assertEqual(self.count(), 500)
+        self.assertEqual(self.protected().probe(pairs[0][0]), RecoveryState.NOT_FOUND)
+        self.assertEqual(self.box.accept_batch(pairs)[0].code, Code.CONFIRMED)
+
     def test_incremental_wal_upgrade_refused(self):
         self.box.enroll_checkpoint(self.root / "witness.db")
         with closing(sqlite3.connect(self.path)) as db:
@@ -579,6 +756,12 @@ class SignedTests(unittest.TestCase):
 
     def test_incremental_process_exit_quarantines_inbox(self):
         self.assertEqual(self.run_crash_writer("incremental").returncode, 73)
+        self.assertEqual(self.count(), 0)
+        with self.assertRaises(_checkpoint.CheckpointError):
+            self.protected()
+
+    def test_batch_process_exit_quarantines_all_four_deliveries(self):
+        self.assertEqual(self.run_crash_writer("batch").returncode, 73)
         self.assertEqual(self.count(), 0)
         with self.assertRaises(_checkpoint.CheckpointError):
             self.protected()
@@ -973,9 +1156,9 @@ from aegis.models import AuthorizationContext
 from examples.export_pilot import operation
 case.target = Target('inbox','pilot','a'*64)
 box = case.open()
-if sys.argv[2] in ('checkpoint', 'incremental'):
+if sys.argv[2] in ('checkpoint', 'incremental', 'batch'):
     box.enroll_checkpoint(case.root / 'witness.db')
-if sys.argv[2] == 'incremental':
+if sys.argv[2] in ('incremental', 'batch'):
     box.set_incremental_checkpoint(enabled=True)
 req = AuthorizationContext.model_validate(operation())
 permit = PermitIssuer(case.target,case.a,case.signer(case.a)).issue(req)
@@ -990,12 +1173,17 @@ connect = box._connect
 def crash_connection():
     db = connect()
     def trace(sql):
-        if sql == 'COMMIT' and db.total_changes == 1:
+        if sql == 'COMMIT' and db.total_changes == (4 if sys.argv[2] == 'batch' else 1):
             os._exit(73)
     db.set_trace_callback(trace)
     return db
 box._connect = crash_connection
-box.accept(req,permit)
+if sys.argv[2] == 'batch':
+    case.req = req
+    case.issuer = PermitIssuer(case.target,case.a,case.signer(case.a))
+    box.accept_batch(case.batch_items())
+else:
+    box.accept(req,permit)
 """
         return subprocess.run(
             [sys.executable, "-c", script, str(self.path), phase],
