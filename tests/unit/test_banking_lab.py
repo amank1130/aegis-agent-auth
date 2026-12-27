@@ -1,11 +1,13 @@
 """Run with python -m unittest tests.unit.test_banking_lab -v."""
 
 import hashlib
+import secrets
 import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from threading import Barrier
 from unittest.mock import patch
@@ -24,7 +26,7 @@ from aegis import (
     load_policy,
 )
 from aegis.signed_delivery import Target
-from examples.banking_lab import Payments, Provider, Transfer, destination
+from examples.banking_lab import BankingHost, Payments, Provider, Ticket, Transfer, destination
 
 POLICY = """schema_version: 1
 policy_id: payments
@@ -72,17 +74,26 @@ class BankingLab(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.provider = Provider(self.root / "provider.db")
+        self.secret = secrets.token_bytes(32)
+        self.time = 100000
+        self.provider = Provider(self.root / "provider.db", self.secret, self.clock)
         self.target = Target("provider", "lab", hashlib.sha256(POLICY.encode()).hexdigest())
-        self.lab = Payments(self.root, self.provider, self.target)
+        self.lab = Payments(self.root, self.provider, self.target, self.secret, self.clock)
         self.version = self.lab.verify_destination("alice", "alice-1")
         self.req = AuthorizationContext.model_validate(self.payment())
         self.key, _, self.digest = self.target.snapshot(self.req)
         self.agent, self.human = Agent(), Human()
         self.bind_executor()
 
-    def bind_executor(self):
-        journal = SQLiteAuditJournal(self.root / "audit.db")
+    def clock(self):
+        return self.time
+
+    def signed(self, key, digest, lifetime=7200):
+        ticket = Ticket(key, digest, self.time, self.time + lifetime, b"")
+        return replace(ticket, tag=ticket.mac(self.secret))
+
+    def bind_executor(self, journal_name="audit.db"):
+        journal = SQLiteAuditJournal(self.root / journal_name)
         self.authority = ApprovalAuthority(
             journal=journal,
             audience="lab",
@@ -90,13 +101,15 @@ class BankingLab(unittest.TestCase):
             allowed_approvers=frozenset({self.human.verify(self.human)}),
         )
         spec = ToolSpec("bank", "v1", frozenset({"pay"}), Transfer, destination)
-        self.executor = GuardedExecutor(
-            load_policy(POLICY),
-            journal=journal,
-            audience="lab",
-            identity_verifier=self.agent,
-            approval_authority=self.authority,
-            registry=ExecutableToolRegistry([ToolBinding(spec, self.lab.submit)]),
+        self.executor = BankingHost(
+            GuardedExecutor(
+                load_policy(POLICY),
+                journal=journal,
+                audience="lab",
+                identity_verifier=self.agent,
+                approval_authority=self.authority,
+                registry=ExecutableToolRegistry([ToolBinding(spec, self.lab.submit)]),
+            )
         )
 
     def payment(self, *args, **kwargs):
@@ -141,9 +154,9 @@ class BankingLab(unittest.TestCase):
     def test_lost_response_restart_and_local_repair(self):
         original = self.provider.charge
 
-        def lose(key, digest):
-            self.assertEqual((key, digest), (self.key, self.digest))
-            original(key, digest)
+        def lose(ticket):
+            self.assertEqual((ticket.key, ticket.digest), (self.key, self.digest))
+            original(ticket)
             raise TimeoutError
 
         with patch.object(self.provider, "charge", side_effect=lose) as charge:
@@ -154,8 +167,14 @@ class BankingLab(unittest.TestCase):
             self.run_request(self.payment(2), self.approve(self.payment(2)))
             self.run_request(self.payment(), ref)
             charge.assert_called_once()
-        restarted = Payments(self.root, Provider(self.provider.path), self.target)
-        expected = original(self.key, self.digest)
+        restarted = Payments(
+            self.root,
+            Provider(self.provider.path, self.secret, self.clock),
+            self.target,
+            self.secret,
+            self.clock,
+        )
+        expected = original(restarted.ticket(self.req))
         with patch.object(restarted.provider, "charge") as debit:
             self.assertEqual(restarted.reconcile(self.req), expected)
             with patch.object(restarted.provider, "lookup", side_effect=TimeoutError):
@@ -173,7 +192,7 @@ class BankingLab(unittest.TestCase):
             self.lab.retry_id()
         stale = self.approve(self.payment(2))
         self.assertEqual(self.provider.finalize_unpaid(self.key, self.digest), "unpaid")
-        self.assertEqual(self.provider.charge(self.key, self.digest), "unpaid")
+        self.assertEqual(self.provider.charge(self.lab.ticket(self.req)), "unpaid")
         self.assertEqual(self.lab.reconcile(self.req), "unpaid")
         retry = self.payment() | {"request_id": self.lab.retry_id()}
         self.assertEqual(self.lab.retry_id(), retry["request_id"])
@@ -250,12 +269,13 @@ class BankingLab(unittest.TestCase):
 
         def execute(req, ref):
             barrier.wait(timeout=30)
-            return self.run_request(req, ref).status.value
+            result = self.run_request(req, ref)
+            return result.status.value, result.reason.value
 
         with ThreadPoolExecutor(10) as pool:
             results = list(pool.map(execute, requests, refs))
-        self.assertEqual(results.count("SUCCEEDED"), 5)
-        self.assertEqual(self.count(), 5)
+        self.assertEqual((results.count(("SUCCEEDED", "COMPLETED")), self.count()), (5, 5), results)
+        self.assertEqual(results.count(("TOOL_FAILED", "TOOL_EXCEPTION")), 5, results)
 
     def test_changed_and_unverified_destinations(self):
         req = self.order(100)
@@ -276,7 +296,7 @@ class BankingLab(unittest.TestCase):
         with patch.object(self.provider, "charge", side_effect=TimeoutError) as debit:
             self.pay(self.payment())
             debit.assert_called_once()
-        self.lab = Payments(self.root, self.provider, self.target)
+        self.lab = Payments(self.root, self.provider, self.target, self.secret, self.clock)
         self.bind_executor()
         with patch.object(self.provider, "charge") as debit:
             self.assertNotEqual(self.pay(self.order(12501)), "SUCCEEDED")
@@ -296,26 +316,147 @@ class BankingLab(unittest.TestCase):
             debit.assert_not_called()
         self.assertEqual(self.pay(req), "SUCCEEDED")
 
+    def test_independent_hosts_race_same_budget(self):
+        barrier = Barrier(10)
+        work = []
+        for i in range(10):
+            self.lab = Payments(self.root, self.provider, self.target, self.secret, self.clock)
+            self.bind_executor(f"audit-{i}.db")
+            req = self.order(5000)
+            work.append((self.executor, req, self.approve(req)))
+
+        def execute(item):
+            host, req, ref = item
+            barrier.wait(timeout=30)
+            result = host.execute(req, authentication=self.agent, approval_reference=ref)
+            return result.status.value, result.reason.value
+
+        with ThreadPoolExecutor(10) as pool:
+            results = list(pool.map(execute, work))
+        self.assertEqual((results.count(("SUCCEEDED", "COMPLETED")), self.count()), (5, 5), results)
+        self.assertEqual(results.count(("TOOL_FAILED", "TOOL_EXCEPTION")), 5, results)
+
+    def pending_ticket(self):
+        with patch.object(self.provider, "charge", side_effect=TimeoutError):
+            self.pay(self.payment())
+        return self.lab.ticket(self.req)
+
+    def test_void_survives_restart_and_hour_delay(self):
+        ticket = self.pending_ticket()
+        self.assertEqual(self.provider.finalize_unpaid(self.key, self.digest), "unpaid")
+        self.time += 3600
+        provider = Provider(self.provider.path, self.secret, self.clock)
+        lab = Payments(self.root, provider, self.target, self.secret, self.clock)
+        self.assertEqual(lab.ticket(self.req), ticket)
+        self.assertEqual(provider.charge(ticket), "unpaid")
+        self.assertEqual(lab.reconcile(self.req), "unpaid")
+        self.assertEqual(self.count(), 0)
+
+    def test_expiry_and_margin_require_provider_confirmation(self):
+        ticket = self.pending_ticket()
+        self.time = ticket.expires
+        with self.assertRaisesRegex(ValueError, "Expired"):
+            self.provider.charge(ticket)
+        self.time += 29
+        with self.assertRaises(ValueError):
+            self.provider.close_expired(ticket)
+        self.time += 1
+        self.assertEqual(self.lab.reconcile(self.req), "uncertain")
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+        self.assertEqual(self.provider.close_expired(ticket), "unpaid")
+        self.assertEqual(self.lab.reconcile(self.req), "unpaid")
+        self.assertTrue(self.lab.retry_id().startswith("retry-"))
+        self.assertEqual(self.count(), 0)
+
+    def test_retention_boundary_never_resends_or_loses_payment(self):
+        ticket = self.pending_ticket()
+        receipt = self.provider.charge(ticket)
+        self.time += 5399
+        self.assertEqual(self.provider.charge(ticket), receipt)
+        self.time += 1
+        with self.assertRaisesRegex(ValueError, "key window"):
+            self.provider.charge(ticket)
+        self.time = ticket.expires + 30
+        self.assertEqual(self.provider.close_expired(ticket), receipt)
+        self.assertEqual(self.lab.reconcile(self.req), receipt)
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+        self.assertEqual(self.count(), 1)
+
+    def test_expiry_inside_key_window_and_ticket_tampering(self):
+        ticket = self.signed(self.key, self.digest, 60)
+        for changed in (
+            replace(ticket, expires=ticket.expires + 1),
+            replace(ticket, key="other"),
+            replace(ticket, digest="a" * 64),
+            replace(ticket, issued=ticket.issued + 1),
+        ):
+            with self.assertRaises(ValueError):
+                self.provider.charge(changed)
+            with self.assertRaises(ValueError):
+                self.provider.close_expired(changed)
+        self.time += 60
+        with self.assertRaisesRegex(ValueError, "Expired"):
+            self.provider.charge(ticket)
+        self.assertEqual(self.count(), 0)
+
     def test_duplicate_provider_calls(self):
         barrier = Barrier(16)
 
         def charge(_):
             barrier.wait(timeout=30)
-            return self.provider.charge(self.key, self.digest)
+            return self.provider.charge(self.signed(self.key, self.digest))
 
         with ThreadPoolExecutor(16) as pool:
             receipts = list(pool.map(charge, range(16)))
         self.assertEqual(len(set(receipts)), 1)
         self.assertEqual(self.count(), 1)
         with self.assertRaises(ValueError):
-            self.provider.charge(self.key, "0" * 64)
+            self.provider.charge(self.signed(self.key, "0" * 64))
         self.assertEqual(self.provider.finalize_unpaid(self.key, self.digest), receipts[0])
+
+    def test_timeout_after_key_window_requires_manual_review(self):
+        ticket = self.pending_ticket()
+        self.time += 5400
+        with self.assertRaisesRegex(ValueError, "key window"):
+            self.provider.charge(ticket)
+        self.time += 86400
+        with patch.object(self.provider, "lookup", side_effect=TimeoutError):
+            self.assertEqual(self.lab.reconcile(self.req), "uncertain")
+        self.assertEqual(self.lab.reconcile(self.req), "uncertain")
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+        self.assertEqual(self.count(), 0)
+
+    def test_provider_clock_rollback_and_wrong_key(self):
+        ticket = self.pending_ticket()
+        other = Provider(self.provider.path, secrets.token_bytes(32), self.clock)
+        with self.assertRaises(ValueError):
+            other.charge(ticket)
+        self.time -= 1
+        with self.assertRaises(ValueError):
+            self.provider.charge(ticket)
+        self.assertEqual(self.count(), 0)
+
+    def test_audit_lock_blocks_without_debit_then_host_recovers(self):
+        req = self.payment()
+        ref = self.approve(req)
+        with closing(sqlite3.connect(self.root / "audit.db")) as db:
+            db.execute("BEGIN IMMEDIATE")
+            with patch.object(self.provider, "charge") as debit:
+                result = self.run_request(req, ref)
+                self.assertNotEqual(result.status.value, "SUCCEEDED")
+                debit.assert_not_called()
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.pay(self.order(5000)), "SUCCEEDED")
+        self.assertEqual(self.count(), 1)
 
     def test_settlement_race(self):
         with ThreadPoolExecutor(2) as pool:
             for i in range(30):
                 key = f"race-{i}"
-                a = pool.submit(self.provider.charge, key, self.digest)
+                a = pool.submit(self.provider.charge, self.signed(key, self.digest))
                 b = pool.submit(self.provider.finalize_unpaid, key, self.digest)
                 self.assertEqual(a.result(), b.result())
                 self.assertEqual(self.provider.lookup(key, self.digest), a.result())

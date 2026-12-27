@@ -1,15 +1,62 @@
 """Synthetic payment lab. Only register Payments.submit behind GuardedExecutor."""
 
+import hmac
+import json
 import secrets
 import sqlite3
+import time
+from collections.abc import Callable
 from contextlib import closing
+from dataclasses import dataclass
 from pathlib import Path
+from threading import BoundedSemaphore
 from typing import Literal
 
 from pydantic import Field
 
-from aegis import AgentIdentity, AuthorizationContext, FrozenObject, Resource, ToolArguments
+from aegis import (
+    AgentIdentity,
+    AuthorizationContext,
+    ExecutionResult,
+    FrozenObject,
+    GuardedExecutor,
+    Resource,
+    ToolArguments,
+)
 from aegis.signed_delivery import Target
+
+
+class BankingHost:
+    """Bound contention before entering the executor. Never retry an execution."""
+
+    def __init__(self, executor: GuardedExecutor):
+        self.executor = executor
+        self.slots = BoundedSemaphore(2)
+
+    def execute(
+        self, request: object, *, authentication: object, approval_reference: object = None
+    ) -> ExecutionResult:
+        with self.slots:
+            return self.executor.execute(
+                request, authentication=authentication, approval_reference=approval_reference
+            )
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class Ticket:
+    key: str
+    digest: str
+    issued: int
+    expires: int
+    tag: bytes
+
+    def mac(self, secret: bytes) -> bytes:
+        body = json.dumps(["lab.payment.v1", self.key, self.digest, self.issued, self.expires])
+        return hmac.digest(secret, body.encode(), "sha256")
+
+
+def now() -> int:
+    return int(time.time())
 
 
 class Transfer(ToolArguments):
@@ -66,8 +113,48 @@ class Ledger:
 class Provider(Ledger):
     """A committed paid row IS the synthetic debit. No external side effects."""
 
-    def charge(self, key: str, digest: str) -> str:
-        return self.decide(key, digest, "paid-" + secrets.token_hex(16))
+    def __init__(self, path: Path, secret: bytes, clock: Callable[[], int] = now):
+        if type(secret) is not bytes or len(secret) != 32:
+            raise ValueError("Invalid lab key")
+        super().__init__(path)
+        self.secret = secret
+        self.clock = clock
+
+    def charge(self, ticket: Ticket) -> str:
+        return self._settle(ticket, closing_expired=False)
+
+    def close_expired(self, ticket: Ticket) -> str:
+        return self._settle(ticket, closing_expired=True)
+
+    def _settle(self, ticket: Ticket, *, closing_expired: bool) -> str:
+        if type(ticket) is not Ticket or not hmac.compare_digest(
+            ticket.mac(self.secret), ticket.tag
+        ):
+            raise ValueError("Invalid payment authentication")
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = self.clock()
+            if type(current) is not int or current < ticket.issued:
+                raise ValueError("Invalid provider clock")
+            row = db.execute(
+                "SELECT digest,result FROM decisions WHERE id=?", (ticket.key,)
+            ).fetchone()
+            if row and row[0] != ticket.digest:
+                raise ValueError("Payment mismatch")
+            if closing_expired:
+                if current < ticket.expires + 30:
+                    raise ValueError("Settlement too early")
+                result = "unpaid"
+            else:
+                if current >= ticket.expires:
+                    raise ValueError("Expired payment")
+                if current >= ticket.issued + 5400:
+                    raise ValueError("Outside provider key window")
+                result = "paid-" + secrets.token_hex(16)
+            if row:
+                return str(row[1])
+            db.execute("INSERT INTO decisions VALUES(?,?,?)", (ticket.key, ticket.digest, result))
+            return result
 
     def finalize_unpaid(self, key: str, digest: str) -> str:
         # Provider-only settlement step. Races atomically with delayed charges.
@@ -75,7 +162,16 @@ class Provider(Ledger):
 
 
 class Payments:
-    def __init__(self, directory: Path, provider: Provider, target: Target):
+    def __init__(
+        self,
+        directory: Path,
+        provider: Provider,
+        target: Target,
+        secret: bytes,
+        clock: Callable[[], int] = now,
+    ):
+        self.secret = secret
+        self.clock = clock
         self.provider = provider
         self.target = target
         self.local = Ledger(directory / "receipts.db")
@@ -83,7 +179,8 @@ class Payments:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS attempts "
                 "(id TEXT PRIMARY KEY, digest TEXT NOT NULL, amount INTEGER NOT NULL, "
-                "currency TEXT NOT NULL, beneficiary TEXT NOT NULL, account TEXT NOT NULL)"
+                "currency TEXT NOT NULL, beneficiary TEXT NOT NULL, account TEXT NOT NULL, "
+                "issued INTEGER NOT NULL, expires INTEGER NOT NULL, tag BLOB NOT NULL)"
             )
             db.execute(
                 "CREATE TABLE IF NOT EXISTS recipients "
@@ -156,12 +253,31 @@ class Payments:
                 ).fetchone()
                 if prior != terms:
                     raise ValueError("Previous payment unresolved or terms changed")
-            db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?)", (key, digest, *terms))
-        self.provider.charge(key, digest)
+            issued = self.clock()
+            if type(issued) is not int:
+                raise ValueError("Invalid host clock")
+            unsigned = Ticket(key, digest, issued, issued + 7200, b"")
+            tag = unsigned.mac(self.secret)
+            db.execute(
+                "INSERT INTO attempts VALUES(?,?,?,?,?,?,?,?,?)",
+                (key, digest, *terms, issued, unsigned.expires, tag),
+            )
+        self.provider.charge(Ticket(key, digest, issued, unsigned.expires, tag))
         result = self.reconcile(request)
         if not result.startswith("paid-"):
             raise RuntimeError("Payment unconfirmed")
         return result
+
+    def ticket(self, request: AuthorizationContext) -> Ticket:
+        """Trusted host only. Never mint a fresh deadline during recovery."""
+        key, _, digest = self.target.snapshot(request)
+        with closing(self.local.connect()) as db:
+            row = db.execute(
+                "SELECT issued,expires,tag FROM attempts WHERE id=? AND digest=?", (key, digest)
+            ).fetchone()
+            if row is None:
+                raise ValueError("Missing intent")
+            return Ticket(key, digest, *row)
 
     def reconcile(self, request: AuthorizationContext) -> str:
         """Trusted host lookup. Never charge or issue an approval."""

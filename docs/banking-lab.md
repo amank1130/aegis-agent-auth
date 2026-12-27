@@ -47,12 +47,41 @@ a duplicate debit. The fixture trusts the host to enforce purchase uniqueness.
 The cap blocks excessive totals regardless of intent. It does not classify
 fraud or detect patterns below the cap.
 
+## Phase 2.1.1 delayed delivery and contention
+
+Use a fresh fixture. Both sides share a temporary 32-byte lab secret.
+The host saves an HMAC-authenticated ticket with the intent, binding the
+request ID, digest, issue time and expiry. Keep the secret and ticket private.
+Recovery reads the original ticket without extending its lifetime.
+
+The provider checks its clock after acquiring the SQLite writer lock.
+It accepts a charge only before both the authenticated expiry (two hours)
+and a conservative key window (90 minutes from issuance). These are synthetic
+values. The window simulates a cutoff for accepting retries. The lab keeps
+final decisions permanently and does not model a provider losing its ledger.
+An identical in-window delivery can return the existing receipt. The worker
+never automatically resends.
+
+An explicit void races atomically with a charge. Alternatively the provider
+can close an expired ticket after a 30-second clock margin. It checks its
+authoritative decision table under the same lock and preserves any paid
+receipt. Only a confirmed unpaid decision releases funds. Missing evidence
+requires human settlement review even after a day. No timer initiates payment.
+
+BankingHost limits one host to two concurrent executor calls to reduce
+contention on its shared audit journal. Approval validation happens after
+waiting. Existing SQLite timeouts and audit requirements remain in force.
+The original Windows run reported four successes before it counted debits.
+Its cause remains unconfirmed. The tests now check both counts together,
+including a separate ten-host race across independent audit journals with
+one shared payer database. A forced audit lock must block the payment.
+
 ## Limits
 
 The provider, its lookup channel, both databases and the host are trusted.
 Never expose provider methods or the handler directly to an agent. The model
-assumes permanent key retention, atomic settlement and one local store per
-payer. It does not simulate provider key expiry, refunds, multiple tenants,
+assumes trusted clocks, permanent settlement records, atomic settlement
+and one local store per payer. It does not simulate refunds, multiple tenants,
 database rollback, compromised hosts or independent receipt authentication.
 If local intent is lost, recovery stops. Do not recreate stores to resume
 payments. A real provider would need documented equivalent guarantees.
