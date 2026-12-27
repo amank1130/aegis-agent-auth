@@ -75,9 +75,13 @@ class BankingLab(unittest.TestCase):
         self.provider = Provider(self.root / "provider.db")
         self.target = Target("provider", "lab", hashlib.sha256(POLICY.encode()).hexdigest())
         self.lab = Payments(self.root, self.provider, self.target)
-        self.req = AuthorizationContext.model_validate(payment())
+        self.version = self.lab.verify_destination("alice", "alice-1")
+        self.req = AuthorizationContext.model_validate(self.payment())
         self.key, _, self.digest = self.target.snapshot(self.req)
         self.agent, self.human = Agent(), Human()
+        self.bind_executor()
+
+    def bind_executor(self):
         journal = SQLiteAuditJournal(self.root / "audit.db")
         self.authority = ApprovalAuthority(
             journal=journal,
@@ -94,6 +98,11 @@ class BankingLab(unittest.TestCase):
             approval_authority=self.authority,
             registry=ExecutableToolRegistry([ToolBinding(spec, self.lab.submit)]),
         )
+
+    def payment(self, *args, **kwargs):
+        req = payment(*args, **kwargs)
+        req["arguments"].update(account="alice-1", verification=self.version)
+        return req
 
     def run_request(self, req, ref=None):
         return self.executor.execute(req, authentication=self.agent, approval_reference=ref)
@@ -113,20 +122,20 @@ class BankingLab(unittest.TestCase):
             ).fetchone()[0]
 
     def test_approval_binding_and_replay(self):
-        ref = self.approve(payment())
+        ref = self.approve(self.payment())
         self.assertEqual(self.count(), 0)
         for changed in [
-            payment(2),
-            payment(amount=1),
-            payment(currency="USD"),
-            payment(beneficiary="bob"),
+            self.payment(2),
+            self.payment(amount=1),
+            self.payment(currency="USD"),
+            self.payment(beneficiary="bob"),
         ]:
             self.run_request(changed, ref)
-        self.run_request(payment(), "approved by AI")
+        self.run_request(self.payment(), "approved by AI")
         self.assertEqual(self.count(), 0)
-        ref = self.approve(payment())
-        self.assertEqual(self.run_request(payment(), ref).status.value, "SUCCEEDED")
-        self.assertEqual(self.run_request(payment(), ref).status.value, "BLOCKED")
+        ref = self.approve(self.payment())
+        self.assertEqual(self.run_request(self.payment(), ref).status.value, "SUCCEEDED")
+        self.assertEqual(self.run_request(self.payment(), ref).status.value, "BLOCKED")
         self.assertEqual(self.count(), 1)
 
     def test_lost_response_restart_and_local_repair(self):
@@ -138,12 +147,12 @@ class BankingLab(unittest.TestCase):
             raise TimeoutError
 
         with patch.object(self.provider, "charge", side_effect=lose) as charge:
-            ref = self.approve(payment())
-            self.assertNotEqual(self.run_request(payment(), ref).status.value, "SUCCEEDED")
+            ref = self.approve(self.payment())
+            self.assertNotEqual(self.run_request(self.payment(), ref).status.value, "SUCCEEDED")
             self.assertEqual(self.count(), 1)
             self.assertIsNone(self.lab.local.lookup(self.key, self.digest))
-            self.run_request(payment(2), self.approve(payment(2)))
-            self.run_request(payment(), ref)
+            self.run_request(self.payment(2), self.approve(self.payment(2)))
+            self.run_request(self.payment(), ref)
             charge.assert_called_once()
         restarted = Payments(self.root, Provider(self.provider.path), self.target)
         expected = original(self.key, self.digest)
@@ -156,20 +165,20 @@ class BankingLab(unittest.TestCase):
 
     def test_missing_is_uncertain_until_fenced_and_reapproved(self):
         with patch.object(self.provider, "charge", side_effect=TimeoutError) as debit:
-            self.run_request(payment(), self.approve(payment()))
+            self.run_request(self.payment(), self.approve(self.payment()))
             self.assertEqual(self.lab.reconcile(self.req), "uncertain")
-            self.run_request(payment(2), self.approve(payment(2)))
+            self.run_request(self.payment(2), self.approve(self.payment(2)))
             debit.assert_called_once()
         with self.assertRaises(ValueError):
             self.lab.retry_id()
-        stale = self.approve(payment(2))
+        stale = self.approve(self.payment(2))
         self.assertEqual(self.provider.finalize_unpaid(self.key, self.digest), "unpaid")
         self.assertEqual(self.provider.charge(self.key, self.digest), "unpaid")
         self.assertEqual(self.lab.reconcile(self.req), "unpaid")
-        retry = payment() | {"request_id": self.lab.retry_id()}
+        retry = self.payment() | {"request_id": self.lab.retry_id()}
         self.assertEqual(self.lab.retry_id(), retry["request_id"])
-        self.run_request(payment(2), stale)
-        changed = payment(amount=2) | {"request_id": retry["request_id"]}
+        self.run_request(self.payment(2), stale)
+        changed = self.payment(amount=2) | {"request_id": retry["request_id"]}
         self.run_request(changed, self.approve(changed))
         ref = self.approve(retry)
         self.assertEqual(self.count(), 0)
@@ -178,19 +187,19 @@ class BankingLab(unittest.TestCase):
 
     def test_write_failure_and_bad_lookups(self):
         with patch.object(self.lab.local, "decide", side_effect=sqlite3.OperationalError):
-            self.run_request(payment(), self.approve(payment()))
+            self.run_request(self.payment(), self.approve(self.payment()))
             self.assertEqual(self.lab.reconcile(self.req), "uncertain")
         self.assertEqual(self.count(), 1)
         for response in [None, "paid-xyz", TimeoutError, sqlite3.OperationalError]:
             with patch.object(self.provider, "lookup", side_effect=[response]):
                 self.assertEqual(self.lab.reconcile(self.req), "uncertain")
-        wrong = AuthorizationContext.model_validate(payment(amount=1))
+        wrong = AuthorizationContext.model_validate(self.payment(amount=1))
         self.assertEqual(self.lab.reconcile(wrong), "uncertain")
         self.assertTrue(self.lab.reconcile(self.req).startswith("paid-"))
         self.assertEqual(self.count(), 1)
 
     def test_concurrent_reconciliation_after_receipt_loss(self):
-        self.run_request(payment(), self.approve(payment()))
+        self.run_request(self.payment(), self.approve(self.payment()))
         expected = self.provider.lookup(self.key, self.digest)
         self.assertIsNotNone(expected)
         with closing(self.lab.local.connect()) as db, db:
@@ -206,10 +215,86 @@ class BankingLab(unittest.TestCase):
     def test_intent_database_failure_never_charges(self):
         with patch.object(self.lab.local, "connect", side_effect=sqlite3.OperationalError):
             with patch.object(self.provider, "charge") as debit:
-                self.run_request(payment(), self.approve(payment()))
+                self.run_request(self.payment(), self.approve(self.payment()))
                 debit.assert_not_called()
             self.assertEqual(self.lab.reconcile(self.req), "uncertain")
         self.assertEqual(self.count(), 0)
+
+    def order(self, amount):
+        return self.payment(amount=amount) | {"request_id": self.lab.new_invoice()}
+
+    def pay(self, request):
+        return self.run_request(request, self.approve(request)).status.value
+
+    def test_limits_and_split_across_recipients(self):
+        with patch.object(self.provider, "charge") as charge:
+            for req in (self.order(15001), self.payment(currency="USD")):
+                self.assertNotEqual(self.pay(req), "SUCCEEDED")
+            charge.assert_not_called()
+        self.assertEqual(self.pay(self.order(15000)), "SUCCEEDED")
+        bob = self.order(10000)
+        bob["resource"]["identifier"] = bob["arguments"]["beneficiary"] = "bob"
+        bob["arguments"].update(
+            account="bob-1", verification=self.lab.verify_destination("bob", "bob-1")
+        )
+        self.assertEqual(self.pay(bob), "SUCCEEDED")
+        with patch.object(self.provider, "charge") as charge:
+            self.assertNotEqual(self.pay(self.order(1)), "SUCCEEDED")
+            charge.assert_not_called()
+        self.assertEqual(self.count(), 2)
+
+    def test_concurrent_splits(self):
+        requests = [self.order(5000) for _ in range(10)]
+        refs = [self.approve(req) for req in requests]
+        barrier = Barrier(10)
+
+        def execute(req, ref):
+            barrier.wait(timeout=30)
+            return self.run_request(req, ref).status.value
+
+        with ThreadPoolExecutor(10) as pool:
+            results = list(pool.map(execute, requests, refs))
+        self.assertEqual(results.count("SUCCEEDED"), 5)
+        self.assertEqual(self.count(), 5)
+
+    def test_changed_and_unverified_destinations(self):
+        req = self.order(100)
+        ref = self.approve(req)
+        version = self.lab.verify_destination("alice", "alice-2")
+        with patch.object(self.provider, "charge") as charge:
+            self.run_request(req, ref)
+            req["arguments"]["account"] = "alice-2"
+            self.pay(req)
+            req["arguments"]["verification"] = version
+            self.run_request(req, ref)
+            self.pay(self.payment(beneficiary="bob"))
+            charge.assert_not_called()
+        self.assertEqual(self.pay(req), "SUCCEEDED")
+        self.assertEqual(self.count(), 1)
+
+    def test_uncertain_reservation_survives_restart(self):
+        with patch.object(self.provider, "charge", side_effect=TimeoutError) as debit:
+            self.pay(self.payment())
+            debit.assert_called_once()
+        self.lab = Payments(self.root, self.provider, self.target)
+        self.bind_executor()
+        with patch.object(self.provider, "charge") as debit:
+            self.assertNotEqual(self.pay(self.order(12501)), "SUCCEEDED")
+            debit.assert_not_called()
+        self.provider.finalize_unpaid(self.key, self.digest)
+        self.assertEqual(self.lab.reconcile(self.req), "unpaid")
+        self.assertEqual(self.pay(self.order(12501)), "SUCCEEDED")
+
+    def test_new_recipient_requires_verification_and_fresh_approval(self):
+        req = self.payment(beneficiary="bob")
+        req["arguments"]["account"] = "bob-1"
+        stale = self.approve(req)
+        with patch.object(self.provider, "charge") as debit:
+            self.pay(req)
+            req["arguments"]["verification"] = self.lab.verify_destination("bob", "bob-1")
+            self.run_request(req, stale)
+            debit.assert_not_called()
+        self.assertEqual(self.pay(req), "SUCCEEDED")
 
     def test_duplicate_provider_calls(self):
         barrier = Barrier(16)

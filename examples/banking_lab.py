@@ -14,6 +14,8 @@ from aegis.signed_delivery import Target
 
 class Transfer(ToolArguments):
     beneficiary: Literal["alice", "bob"]
+    account: str = Field(pattern=r"^[a-z0-9-]{1,32}$")
+    verification: str = Field(pattern=r"^[0-9a-f]{32}$")
     minor_units: int = Field(gt=0, le=1000000)
     currency: Literal["INR", "USD"]
 
@@ -81,12 +83,31 @@ class Payments:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS attempts "
                 "(id TEXT PRIMARY KEY, digest TEXT NOT NULL, amount INTEGER NOT NULL, "
-                "currency TEXT NOT NULL, beneficiary TEXT NOT NULL)"
+                "currency TEXT NOT NULL, beneficiary TEXT NOT NULL, account TEXT NOT NULL)"
             )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS recipients "
+                "(name TEXT PRIMARY KEY, account TEXT NOT NULL, version TEXT NOT NULL)"
+            )
+            db.execute("CREATE TABLE IF NOT EXISTS invoices (id TEXT PRIMARY KEY)")
 
             db.execute(
                 "CREATE TABLE IF NOT EXISTS retry (slot INTEGER PRIMARY KEY, id TEXT UNIQUE)"
             )
+
+    def verify_destination(self, name: str, account: str) -> str:
+        """Host-only fixture for independent verification of a synthetic account."""
+        version = secrets.token_hex(16)
+        with closing(self.local.connect()) as db, db:
+            db.execute("INSERT OR REPLACE INTO recipients VALUES(?,?,?)", (name, account, version))
+        return version
+
+    def new_invoice(self) -> str:
+        """Only the trusted host can introduce a distinct purchase."""
+        key = "order-" + secrets.token_hex(16)
+        with closing(self.local.connect()) as db, db:
+            db.execute("INSERT INTO invoices VALUES(?)", (key,))
+        return key
 
     def retry_id(self) -> str:
         """One replacement per invoice, issued only after durable finality."""
@@ -108,18 +129,34 @@ class Payments:
         # Commit intent first. Even a fresh approval cannot resend an old ID.
         with closing(self.local.connect()) as db, db:
             args = Transfer.model_validate(request.model_dump(mode="json")["arguments"])
-            terms = (args.minor_units, args.currency, args.beneficiary)
+            terms = (args.minor_units, args.currency, args.beneficiary, args.account)
             db.execute("BEGIN IMMEDIATE")
-            if key != "invoice-1":
+            if args.currency != "INR" or args.minor_units > 15_000:
+                raise ValueError("Outside transfer limits")
+            if not db.execute(
+                "SELECT 1 FROM recipients WHERE name=? AND account=? AND version=?",
+                (args.beneficiary, args.account, args.verification),
+            ).fetchone():
+                raise ValueError("Unverified destination")
+            reserved = db.execute(
+                "SELECT COALESCE(SUM(amount),0) FROM attempts "
+                "LEFT JOIN decisions USING(id,digest) WHERE result IS NULL OR result != 'unpaid'"
+            ).fetchone()[0]
+            if reserved + args.minor_units > 25_000:
+                raise ValueError("Cumulative budget exceeded")
+            if (
+                key != "invoice-1"
+                and not db.execute("SELECT 1 FROM invoices WHERE id=?", (key,)).fetchone()
+            ):
                 prior = db.execute(
-                    "SELECT amount,currency,beneficiary FROM attempts "
+                    "SELECT amount,currency,beneficiary,account FROM attempts "
                     "JOIN decisions USING(id,digest) WHERE id='invoice-1' AND result='unpaid' "
                     "AND EXISTS(SELECT 1 FROM retry WHERE slot=1 AND id=?)",
                     (key,),
                 ).fetchone()
                 if prior != terms:
                     raise ValueError("Previous payment unresolved or terms changed")
-            db.execute("INSERT INTO attempts VALUES(?,?,?,?,?)", (key, digest, *terms))
+            db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?)", (key, digest, *terms))
         self.provider.charge(key, digest)
         result = self.reconcile(request)
         if not result.startswith("paid-"):
