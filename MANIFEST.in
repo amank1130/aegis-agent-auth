@@ -1,5 +1,7 @@
 include README.md SECURITY.md CONTRIBUTING.md LICENSE
 recursive-include docs *.md
+include docs/benchmark-results/pricing-tradeoff.json
+include docs/benchmark-results/shared-pricing.json
 recursive-include examples *.py *.yaml *.json *.html
 recursive-include tests *.py
 prune .venv
