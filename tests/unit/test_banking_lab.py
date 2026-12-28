@@ -93,7 +93,7 @@ class BankingLab(unittest.TestCase):
         return replace(ticket, tag=ticket.mac(self.secret))
 
     def bind_executor(self, journal_name="audit.db"):
-        journal = SQLiteAuditJournal(self.root / journal_name)
+        journal = SQLiteAuditJournal(self.root / journal_name, serialize_appends=True)
         self.authority = ApprovalAuthority(
             journal=journal,
             audience="lab",
@@ -438,6 +438,22 @@ class BankingLab(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.provider.charge(ticket)
         self.assertEqual(self.count(), 0)
+
+    def test_busy_writer_blocks_approval_consumption(self):
+        req = self.payment()
+        ref = self.approve(req)
+        journal = SQLiteAuditJournal(self.root / "audit.db", serialize_appends=True)
+        before = journal.read_events()
+        with journal._write_slot(), patch("aegis.audit.journal._WAIT_SECONDS", 0.05):
+            with patch.object(self.provider, "charge") as debit:
+                result = self.run_request(req, ref)
+                self.assertNotEqual(result.status.value, "SUCCEEDED")
+                debit.assert_not_called()
+        self.assertEqual(journal.read_events(), before)
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.run_request(req, ref).status.value, "SUCCEEDED")
+        self.assertEqual(self.run_request(req, ref).status.value, "BLOCKED")
+        self.assertEqual(self.count(), 1)
 
     def test_audit_lock_blocks_without_debit_then_host_recovers(self):
         req = self.payment()

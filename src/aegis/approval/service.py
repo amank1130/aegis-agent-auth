@@ -529,7 +529,7 @@ class ApprovalAuthority:
         admission: AuditEvent,
     ) -> AuditReceipt:
         hashed = reference_hash(reference)
-        with self._lock:
+        with self._lock, self._journal._write_slot():
             connection = self._journal._connect()
             try:
                 connection.execute("BEGIN IMMEDIATE")

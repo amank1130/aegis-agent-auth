@@ -58,8 +58,9 @@ class SQLiteAuditJournal:
 
     serialize_appends lets cooperating journal instances in one process wait
     up to five seconds for a shared writer slot before opening SQLite. This
-    applies to append only. Initialization, other processes, and multi-event
-    approval transactions still rely on SQLite locking. No write is retried.
+    covers append and atomic approval consumption with admission. Other
+    approval lifecycle writes, initialization and other processes still rely
+    on SQLite locking. No write is retried.
     """
 
     def __init__(self, path: str | Path, *, serialize_appends: bool = False) -> None:
