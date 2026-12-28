@@ -4,14 +4,43 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
+from weakref import WeakValueDictionary
 
 from aegis.approval.models import ApprovalCode
 from aegis.audit.events import AuditEvent, EventKind
 from aegis.errors import AuditPersistenceError
 
 _TERMINAL = {EventKind.TOOL_SUCCEEDED, EventKind.TOOL_FAILED, EventKind.TOOL_INTERRUPTED}
+
+
+class _Writer:
+    """Process-local scheduling only. SQLite remains the transaction authority."""
+
+    def __init__(self) -> None:
+        self.lock = Lock()
+
+
+_writers: WeakValueDictionary[Path, _Writer] = WeakValueDictionary()
+_registry_lock = Lock()
+_WAIT_SECONDS = 5.0
+
+
+def _writer_for(path: Path) -> _Writer:
+    if not _registry_lock.acquire(timeout=_WAIT_SECONDS):
+        raise AuditPersistenceError()
+    try:
+        writer = _writers.get(path)
+        if writer is None:
+            writer = _Writer()
+            _writers[path] = writer
+        return writer
+    finally:
+        _registry_lock.release()
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,10 +55,17 @@ class SQLiteAuditJournal:
 
     A new connection per operation permits use by multiple threads. No in-memory
     database, URI connection, non-durable sink, or silent fallback is supported.
+
+    serialize_appends lets cooperating journal instances in one process wait
+    up to five seconds for a shared writer slot before opening SQLite. This
+    applies to append only. Initialization, other processes, and multi-event
+    approval transactions still rely on SQLite locking. No write is retried.
     """
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, *, serialize_appends: bool = False) -> None:
         try:
+            if type(serialize_appends) is not bool:
+                raise ValueError
             raw = str(path)
             if (
                 not raw
@@ -43,6 +79,7 @@ class SQLiteAuditJournal:
                 raise ValueError
             if not self._path.parent.is_dir():
                 raise ValueError
+            self._writer = _writer_for(self._path) if serialize_appends else None
             connection = self._connect()
             try:
                 connection.execute("BEGIN IMMEDIATE")
@@ -95,6 +132,19 @@ class SQLiteAuditJournal:
     def _commit(self, connection: sqlite3.Connection) -> None:
         connection.commit()
 
+    @contextmanager
+    def _write_slot(self) -> Iterator[None]:
+        writer = self._writer
+        if writer is None:
+            yield
+            return
+        if not writer.lock.acquire(timeout=_WAIT_SECONDS):
+            raise AuditPersistenceError()
+        try:
+            yield
+        finally:
+            writer.lock.release()
+
     def append(self, event: AuditEvent) -> AuditReceipt:
         try:
             event = AuditEvent.model_validate(event, strict=True)
@@ -103,15 +153,11 @@ class SQLiteAuditJournal:
                 or event.reason is ApprovalCode.VALIDATED
             ):
                 raise ValueError("ATOMIC_APPROVAL_TRANSACTION_REQUIRED")
-            connection = self._connect()
-            try:
+            with self._write_slot(), closing(self._connect()) as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 receipt = self._append_in_transaction(connection, event)
                 self._commit(connection)
                 return receipt
-            finally:
-                # Closing an uncommitted connection rolls back; no tool can be admitted.
-                connection.close()
         except Exception:
             raise AuditPersistenceError() from None
 

@@ -190,7 +190,7 @@ rules:
             registry=ExecutableToolRegistry([ToolBinding(spec, guarded_quote)]),
             identity_verifier=self.session,
             audience="pricing-host",
-            journal=SQLiteAuditJournal(directory / "audit.sqlite3"),
+            journal=SQLiteAuditJournal(directory / "audit.sqlite3", serialize_appends=True),
         )
 
     def _price(self, product, units):

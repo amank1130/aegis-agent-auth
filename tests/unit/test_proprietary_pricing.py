@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import tempfile
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -8,6 +9,7 @@ from pathlib import Path
 from threading import Barrier
 from unittest.mock import patch
 
+from aegis import SQLiteAuditJournal
 from examples.proprietary_pricing import QuoteService
 from examples.quote_tradeoff import evaluate
 
@@ -55,6 +57,25 @@ class PricingTests(unittest.TestCase):
             self.assertEqual(engine.call_count, 5)
 
     def test_concurrent_verified_account_across_hosts_and_restart(self):
+        self.check_concurrent_quotes()
+
+    def test_slow_commits_across_hosts(self):
+        commit = SQLiteAuditJournal._commit
+
+        def slow_commit(journal, db):
+            time.sleep(0.17)
+            commit(journal, db)
+
+        with patch.object(SQLiteAuditJournal, "_commit", slow_commit):
+            self.check_concurrent_quotes()
+        events = SQLiteAuditJournal(self.directory / "audit.sqlite3").read_events()
+        self.assertEqual(len(events), 18)
+        self.assertEqual(len({event.attempt_id for event in events}), 9)
+        for event in events:
+            pair = [e.kind.value for e in events if e.attempt_id == event.attempt_id]
+            self.assertEqual(pair, ["ADMISSION", "TOOL_SUCCEEDED"])
+
+    def check_concurrent_quotes(self):
         second = QuoteService(self.directory)
         barrier = Barrier(8)
 
@@ -74,6 +95,60 @@ class PricingTests(unittest.TestCase):
                 {"status": "budget_exhausted"},
             )
             self.assertEqual(engine.call_count, 5)
+
+    def test_slot_timeout_does_not_spend_or_block_another_journal(self):
+        second = QuoteService(self.directory)
+        journal = SQLiteAuditJournal(self.directory / "audit.sqlite3", serialize_appends=True)
+        with tempfile.TemporaryDirectory() as other:
+            independent = QuoteService(Path(other))
+            with journal._write_slot(), patch("aegis.audit.journal._WAIT_SECONDS", 0.05):
+                with patch.object(second, "_price") as engine:
+                    result = second.call("busy", self.args, second.session.evidence)
+                    self.assertEqual(result, {"status": "audit_unavailable"})
+                    engine.assert_not_called()
+                self.assertEqual(
+                    independent.call("other", self.args, independent.session.evidence),
+                    {"currency": "USD", "total_cents": 1074},
+                )
+        self.assertEqual(journal.read_events(), ())
+        with closing(sqlite3.connect(self.host.database)) as db:
+            self.assertEqual(db.execute("SELECT remaining FROM usage").fetchone(), (5,))
+        self.assertEqual(
+            second.call("recovered", self.args, second.session.evidence),
+            {"currency": "USD", "total_cents": 1074},
+        )
+
+    def test_commit_error_releases_slot_without_retry(self):
+        with patch.object(
+            SQLiteAuditJournal, "_commit", side_effect=sqlite3.OperationalError
+        ) as save:
+            with patch.object(self.host, "_price") as engine:
+                result = self.host.call("error", self.args, self.host.session.evidence)
+                self.assertEqual(result, {"status": "audit_unavailable"})
+                engine.assert_not_called()
+                save.assert_called_once()
+        journal = SQLiteAuditJournal(self.directory / "audit.sqlite3")
+        self.assertEqual(journal.read_events(), ())
+        self.assertEqual(
+            self.host.call("after", self.args, self.host.session.evidence),
+            {"currency": "USD", "total_cents": 1074},
+        )
+
+    def test_writer_slot_released_before_pricing(self):
+        second = QuoteService(self.directory)
+        barrier = Barrier(2)
+
+        def calculate(*args):
+            barrier.wait(timeout=10)
+            return 1074
+
+        with patch.object(QuoteService, "_price", calculate), ThreadPoolExecutor(2) as pool:
+            futures = [
+                pool.submit(host.call, key, self.args, host.session.evidence)
+                for host, key in [(self.host, "first"), (second, "second")]
+            ]
+            for future in futures:
+                self.assertEqual(future.result(), {"currency": "USD", "total_cents": 1074})
 
     def test_audit_lock_before_and_after_pricing(self):
         def remaining():
