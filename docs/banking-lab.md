@@ -76,6 +76,40 @@ Its cause remains unconfirmed. The tests now check both counts together,
 including a separate ten-host race across independent audit journals with
 one shared payer database. A forced audit lock must block the payment.
 
+## Phase 2.2 settlement reports
+
+Run `python -m unittest -v tests.unit.test_banking_lab` from the checkout.
+[SettlementReview](../examples/settlement_lab.py) models a fallback when
+there is no reliable negative lookup. Never register this host capability
+or the provider's batch generator as an agent tool.
+
+* A provider records acceptance time atomically with each synthetic debit.
+  The fixture posts each debit exactly 72 hours later. This models a delayed
+  batch across a weekend without assuming any real clearing schedule.
+* The host checks a separate per-payer HMAC key, final status, exact IDs,
+  request digests and report dates. The period must start by issuance and
+  extend through ticket expiry plus 30 seconds plus the entire posting delay.
+  A running, stale or future report cannot resolve the payment.
+* Require at least one other locally confirmed payment in the same payer
+  ledger with its full possible posting interval inside the period. Every
+  such control must match by ID, digest and receipt. Payments recovered
+  from reports cannot themselves establish completeness.
+* An exact paid row recovers its receipt. Absence can establish nonpayment
+  only when the host trusts provider-enforced expiry and all checks pass.
+  Persist the report fingerprint and decision in one transaction. Replaying
+  a report cannot create another replacement ID or authorize a debit.
+* With no expiry guarantee, a miss stays uncertain. The trusted host may
+  record risk acceptance after authenticating an allowed human. The local
+  evidence table contains their synthetic reviewer ID, request ID, digest,
+  action and time. Restrict access to this table. The record never releases
+  a reservation, authorizes another payment or changes settlement status.
+
+Use a fresh database and independent keys per payer. The simulator assumes
+honest finality, complete reporting and a known upper bound on delays. One
+control cannot detect every selective omission. If any assumption is in
+doubt, keep the payment unresolved. The lab models unavailable expiry
+assurance as a host setting. It does not emulate a live provider losing data.
+
 ## Limits
 
 The provider, its lookup channel, both databases and the host are trusted.

@@ -119,6 +119,11 @@ class Provider(Ledger):
         super().__init__(path)
         self.secret = secret
         self.clock = clock
+        with closing(self.connect()) as db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS settlements "
+                "(id TEXT PRIMARY KEY, accepted INTEGER NOT NULL)"
+            )
 
     def charge(self, ticket: Ticket) -> str:
         return self._settle(ticket, closing_expired=False)
@@ -154,6 +159,8 @@ class Provider(Ledger):
             if row:
                 return str(row[1])
             db.execute("INSERT INTO decisions VALUES(?,?,?)", (ticket.key, ticket.digest, result))
+            if not closing_expired:
+                db.execute("INSERT INTO settlements VALUES(?,?)", (ticket.key, current))
             return result
 
     def finalize_unpaid(self, key: str, digest: str) -> str:

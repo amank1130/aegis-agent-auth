@@ -27,6 +27,7 @@ from aegis import (
 )
 from aegis.signed_delivery import Target
 from examples.banking_lab import BankingHost, Payments, Provider, Ticket, Transfer, destination
+from examples.settlement_lab import LAG, MARGIN, SettlementReview, batch
 
 POLICY = """schema_version: 1
 policy_id: payments
@@ -466,6 +467,212 @@ class BankingLab(unittest.TestCase):
                 debit.assert_not_called()
         self.assertEqual(self.count(), 0)
         self.assertEqual(self.pay(self.order(5000)), "SUCCEEDED")
+        self.assertEqual(self.count(), 1)
+
+    def review_host(self, enforced=True):
+        return SettlementReview(
+            self.lab,
+            "payer",
+            self.report_key,
+            expiry_enforced=enforced,
+            verify=self.human.verify,
+            reviewer=self.human.verify(self.human),
+        )
+
+    def settlement_case(self, control=True):
+        self.report_key = secrets.token_bytes(32)
+        if control:
+            self.assertEqual(self.pay(self.order(100)), "SUCCEEDED")
+        ticket = self.pending_ticket()
+        self.time = ticket.expires + MARGIN + LAG
+        return self.review_host(), ticket
+
+    def report(self):
+        return batch(self.provider, "payer", self.report_key, 0, self.time)
+
+    def signed_report(self, report, **changes):
+        changed = replace(report, **changes)
+        return replace(changed, tag=changed.mac(self.report_key))
+
+    def test_report_unpaid_requires_fresh_approval(self):
+        review, ticket = self.settlement_case()
+        with patch.object(self.provider, "charge") as charge:
+            self.assertEqual(review.reconcile(self.req, self.report()), "unpaid")
+            retry = self.payment() | {"request_id": self.lab.retry_id()}
+            self.run_request(retry, "AI approved")
+            ref = self.approve(retry)
+            charge.assert_not_called()
+        with self.assertRaises(ValueError):
+            self.provider.charge(ticket)
+        self.assertEqual(self.run_request(retry, ref).status.value, "SUCCEEDED")
+        self.assertEqual(self.run_request(retry, ref).status.value, "BLOCKED")
+        self.assertEqual(self.count(), 2)
+
+    def test_late_batch_resolves_paid_without_resend(self):
+        self.report_key = secrets.token_bytes(32)
+        self.assertEqual(self.pay(self.order(100)), "SUCCEEDED")
+        ticket = self.pending_ticket()
+        self.time = ticket.issued + 5399
+        paid = self.provider.charge(ticket)
+        self.time = ticket.issued + LAG
+        early = self.report()
+        self.assertEqual(len(early.rows), 1)
+        review = self.review_host()
+        self.time = ticket.expires + MARGIN + LAG
+        self.assertEqual(review.reconcile(self.req, early), "uncertain")
+        with patch.object(self.provider, "charge") as charge:
+            self.assertEqual(review.reconcile(self.req, self.report()), paid)
+            self.assertEqual(self.lab.reconcile(self.req), paid)
+            charge.assert_not_called()
+        self.assertEqual(self.count(), 2)
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+
+    def test_report_incomplete_or_unauthenticated(self):
+        review, ticket = self.settlement_case()
+        valid = self.report()
+        control = valid.rows[0]
+        for case in [
+            dict(final=False),
+            dict(has_ids=False),
+            dict(payer="other"),
+            dict(start=ticket.issued + 1),
+            dict(through=self.time - 1),
+            dict(generated=self.time + 1),
+            dict(rows=()),
+            dict(rows=(control, control)),
+            dict(rows=(("", *control[1:]),)),
+            dict(rows=((control[0], "0" * 64, *control[2:]),)),
+            dict(rows=((*control[:3], ticket.issued),)),
+            dict(rows=(control, (ticket.key, "a" * 64, "paid-" + "a" * 32, control[3]))),
+        ]:
+            with self.subTest(fields=list(case)):
+                self.assertEqual(
+                    review.reconcile(self.req, self.signed_report(valid, **case)), "uncertain"
+                )
+        for invalid in (replace(valid, tag=b"fake"), replace(valid, start=1), "paid", None):
+            self.assertEqual(review.reconcile(self.req, invalid), "uncertain")
+        changed = AuthorizationContext.model_validate(self.payment(amount=9))
+        self.assertEqual(review.reconcile(changed, valid), "uncertain")
+        self.assertIsNone(self.lab.local.lookup(self.key, self.digest))
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+
+    def test_no_control_or_empty_batch_never_proves_absence(self):
+        review, ticket = self.settlement_case(control=False)
+        report = self.report()
+        unknown = ("unrelated", "a" * 64, "paid-" + "a" * 32, ticket.issued + LAG)
+        for sample in (report, self.signed_report(report, rows=(unknown,))):
+            self.assertEqual(review.reconcile(self.req, sample), "uncertain")
+        self.assertEqual(self.count(), 0)
+
+    def test_no_expiry_named_risk_acceptance_is_not_payment_evidence(self):
+        self.settlement_case()
+        review = self.review_host(False)
+        self.assertEqual(review.reconcile(self.req, self.report()), "uncertain")
+        for actor in (self.agent, "reviewer", self.human.verify(self.human), None):
+            self.assertFalse(review.accept_risk(self.req, actor))
+        self.assertTrue(review.accept_risk(self.req, self.human))
+        self.assertFalse(review.accept_risk(self.req, self.human))
+        with closing(self.lab.local.connect()) as db:
+            self.assertEqual(
+                db.execute("SELECT kind,evidence FROM settlement_evidence").fetchall(),
+                [("risk_accepted_by", "reviewer")],
+            )
+        self.assertEqual(self.lab.reconcile(self.req), "uncertain")
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+        self.assertNotEqual(self.pay(self.order(12500)), "SUCCEEDED")
+        self.assertEqual(self.count(), 1)
+
+    def test_reassigned_id_or_missing_second_control(self):
+        self.report_key = secrets.token_bytes(32)
+        for _ in range(2):
+            self.assertEqual(self.pay(self.order(100)), "SUCCEEDED")
+        ticket = self.pending_ticket()
+        self.time = ticket.expires + LAG + MARGIN
+        review = self.review_host()
+        report = self.report()
+        self.assertEqual(len(report.rows), 2)
+        wrong = ("wrong", ticket.digest, "paid-" + "c" * 32, ticket.issued + LAG)
+        for rows in (report.rows[:1], (*report.rows, wrong)):
+            bad = self.signed_report(report, rows=rows)
+            self.assertEqual(review.reconcile(self.req, bad), "uncertain")
+        self.assertIsNone(self.lab.local.lookup(self.key, self.digest))
+
+    def test_report_replay_after_restart(self):
+        review, _ = self.settlement_case()
+        report = self.report()
+        self.assertEqual(review.reconcile(self.req, report), "unpaid")
+        first = self.lab.retry_id()
+        self.lab = Payments(self.root, self.provider, self.target, self.secret, self.clock)
+        restarted = self.review_host()
+        self.assertEqual(restarted.reconcile(self.req, report), "unpaid")
+        self.assertEqual(self.lab.retry_id(), first)
+        self.assertFalse(restarted.accept_risk(self.req, self.human))
+        self.assertEqual(self.count(), 1)
+
+    def test_report_cannot_overwrite_known_paid(self):
+        self.report_key = secrets.token_bytes(32)
+        self.assertEqual(self.pay(self.order(100)), "SUCCEEDED")
+        self.assertEqual(self.pay(self.payment()), "SUCCEEDED")
+        paid = self.lab.reconcile(self.req)
+        self.time += 7200 + MARGIN + LAG
+        report = self.report()
+        omitted = tuple(row for row in report.rows if row[0] != self.key)
+        self.assertEqual(
+            self.review_host().reconcile(self.req, self.signed_report(report, rows=omitted)),
+            "uncertain",
+        )
+        self.assertEqual(self.lab.reconcile(self.req), paid)
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+
+    def test_risk_write_failure_and_untrusted_reviewer(self):
+        self.settlement_case()
+        review = self.review_host(False)
+        with patch.object(
+            review,
+            "verify",
+            return_value=ApproverIdentity(approver_id="unauthorized", scope="demo"),
+        ):
+            self.assertFalse(review.accept_risk(self.req, self.human))
+        with closing(self.lab.local.connect()) as db:
+            db.execute(
+                "CREATE TRIGGER fail_risk BEFORE INSERT ON settlement_evidence "
+                "BEGIN SELECT RAISE(ABORT,'failure'); END"
+            )
+            self.assertFalse(review.accept_risk(self.req, self.human))
+            self.assertEqual(
+                db.execute("SELECT count(*) FROM settlement_evidence").fetchone(), (0,)
+            )
+        self.assertEqual(self.lab.reconcile(self.req), "uncertain")
+
+    def test_report_atomic_failure_and_concurrent_replay(self):
+        review, _ = self.settlement_case()
+        report = self.report()
+        with closing(self.lab.local.connect()) as db:
+            db.execute(
+                "CREATE TRIGGER fail_decision BEFORE INSERT ON decisions "
+                "BEGIN SELECT RAISE(ABORT,'failure'); END"
+            )
+            self.assertEqual(review.reconcile(self.req, report), "uncertain")
+            self.assertEqual(
+                db.execute("SELECT count(*) FROM settlement_evidence").fetchone(), (0,)
+            )
+            db.execute("DROP TRIGGER fail_decision")
+
+        def reconcile(_):
+            self.assertEqual(review.reconcile(self.req, report), "unpaid")
+            return self.lab.retry_id()
+
+        with ThreadPoolExecutor(8) as pool:
+            ids = list(pool.map(reconcile, range(16)))
+        self.assertEqual(len(set(ids)), 1)
+        with closing(self.lab.local.connect()) as db:
+            self.assertEqual(
+                db.execute("SELECT count(*) FROM settlement_evidence").fetchone(), (1,)
+            )
         self.assertEqual(self.count(), 1)
 
     def test_settlement_race(self):
