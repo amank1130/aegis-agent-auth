@@ -7,7 +7,7 @@ import sqlite3
 import time
 from collections.abc import Callable
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import BoundedSemaphore
 from typing import Literal
@@ -16,6 +16,7 @@ from pydantic import Field
 
 from aegis import (
     AgentIdentity,
+    ApproverIdentity,
     AuthorizationContext,
     ExecutionResult,
     FrozenObject,
@@ -49,9 +50,21 @@ class Ticket:
     issued: int
     expires: int
     tag: bytes
+    epoch: str
+    amount: int
 
     def mac(self, secret: bytes) -> bytes:
-        body = json.dumps(["lab.payment.v1", self.key, self.digest, self.issued, self.expires])
+        body = json.dumps(
+            [
+                "lab.payment.v2",
+                self.key,
+                self.digest,
+                self.issued,
+                self.expires,
+                self.epoch,
+                self.amount,
+            ]
+        )
         return hmac.digest(secret, body.encode(), "sha256")
 
 
@@ -60,6 +73,7 @@ def now() -> int:
 
 
 class Transfer(ToolArguments):
+    epoch: str = Field(pattern=r"^[0-9a-f]{32}$")
     beneficiary: Literal["alice", "bob"]
     account: str = Field(pattern=r"^[a-z0-9-]{1,32}$")
     verification: str = Field(pattern=r"^[0-9a-f]{32}$")
@@ -110,20 +124,63 @@ class Ledger:
             return str(row[1])
 
 
+DUAL_THRESHOLD = 13_000
+
+
 class Provider(Ledger):
     """A committed paid row IS the synthetic debit. No external side effects."""
 
     def __init__(self, path: Path, secret: bytes, clock: Callable[[], int] = now):
         if type(secret) is not bytes or len(secret) != 32:
             raise ValueError("Invalid lab key")
+        fresh = not path.exists()
         super().__init__(path)
         self.secret = secret
         self.clock = clock
-        with closing(self.connect()) as db:
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS control "
+                "(slot INTEGER PRIMARY KEY, epoch TEXT NOT NULL, frozen INTEGER NOT NULL)"
+            )
+            if fresh:
+                db.execute("INSERT INTO control VALUES(1,?,0)", (secrets.token_hex(16),))
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS countersignatures "
+                "(digest TEXT PRIMARY KEY, epoch TEXT, issued INTEGER, used INTEGER)"
+            )
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS control_events "
+                "(action TEXT, actor TEXT, recorded INTEGER, reference TEXT)"
+            )
             db.execute(
                 "CREATE TABLE IF NOT EXISTS settlements "
                 "(id TEXT PRIMARY KEY, accepted INTEGER NOT NULL)"
             )
+
+    def epoch(self) -> str:
+        with closing(self.connect()) as db:
+            row = db.execute("SELECT epoch FROM control WHERE slot=1").fetchone()
+            if not row:
+                raise ValueError("Missing control state")
+            return str(row[0])
+
+    def check(
+        self, db: sqlite3.Connection, epoch: str, amount: int, digest: str, current: int
+    ) -> None:
+        if db.execute("SELECT epoch,frozen FROM control WHERE slot=1").fetchone() != (epoch, 0):
+            raise ValueError("Frozen or stale request")
+        if type(amount) is not int or not 0 < amount <= 15_000 or type(current) is not int:
+            raise ValueError("Invalid payment")
+        if (
+            amount >= DUAL_THRESHOLD
+            and not db.execute(
+                "SELECT 1 FROM countersignatures WHERE digest=? AND epoch=? AND used=0 "
+                "AND issued<=? AND issued+300>?",
+                (digest, epoch, current, current),
+            ).fetchone()
+        ):
+            raise ValueError("Missing independent review")
 
     def charge(self, ticket: Ticket) -> str:
         return self._settle(ticket, closing_expired=False)
@@ -158,6 +215,16 @@ class Provider(Ledger):
                 result = "paid-" + secrets.token_hex(16)
             if row:
                 return str(row[1])
+            if not closing_expired:
+                self.check(db, ticket.epoch, ticket.amount, ticket.digest, current)
+                if ticket.amount >= DUAL_THRESHOLD:
+                    db.execute(
+                        "UPDATE countersignatures SET used=1 WHERE digest=?", (ticket.digest,)
+                    )
+                    db.execute(
+                        "INSERT INTO control_events VALUES('consumed','provider',?,?)",
+                        (current, ticket.digest),
+                    )
             db.execute("INSERT INTO decisions VALUES(?,?,?)", (ticket.key, ticket.digest, result))
             if not closing_expired:
                 db.execute("INSERT INTO settlements VALUES(?,?)", (ticket.key, current))
@@ -166,6 +233,70 @@ class Provider(Ledger):
     def finalize_unpaid(self, key: str, digest: str) -> str:
         # Provider-only settlement step. Races atomically with delayed charges.
         return self.decide(key, digest, "unpaid")
+
+
+class Controls:
+    """Host-only actions. The primary approval authority allows only reviewer/demo."""
+
+    def __init__(
+        self,
+        provider: Provider,
+        target: Target,
+        verify: Callable[[object], ApproverIdentity | None],
+    ):
+        self.provider = provider
+        self.target = target
+        self.verify = verify
+
+    def _require(self, authentication: object, role: str) -> None:
+        actor = self.verify(authentication)
+        if type(actor) is not ApproverIdentity or actor != ApproverIdentity(
+            approver_id=role, scope="demo"
+        ):
+            raise PermissionError("Unverified operator")
+
+    def countersign(self, request: AuthorizationContext, authentication: object) -> None:
+        self._require(authentication, "checker")
+        _, _, digest = self.target.snapshot(request)
+        args = Transfer.model_validate(request.model_dump(mode="json")["arguments"])
+        if not DUAL_THRESHOLD <= args.minor_units <= 15_000 or args.currency != "INR":
+            raise ValueError("Invalid review")
+        with closing(self.provider.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = self.provider.clock()
+            if type(current) is not int or db.execute(
+                "SELECT epoch,frozen FROM control WHERE slot=1"
+            ).fetchone() != (args.epoch, 0):
+                raise ValueError("Stale review")
+            db.execute(
+                "INSERT INTO countersignatures VALUES(?,?,?,0)", (digest, args.epoch, current)
+            )
+            db.execute(
+                "INSERT INTO control_events VALUES('review','checker',?,?)", (current, digest)
+            )
+
+    def set_frozen(self, frozen: bool, expected_epoch: str, authentication: object) -> None:
+        if type(frozen) is not bool:
+            raise ValueError("Invalid control")
+        role = "responder" if frozen else "recovery"
+        self._require(authentication, role)
+        with closing(self.provider.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = self.provider.clock()
+            new_epoch = secrets.token_hex(16)
+            if (
+                type(current) is not int
+                or db.execute(
+                    "UPDATE control SET frozen=?,epoch=? WHERE slot=1 AND epoch=? AND frozen=?",
+                    (int(frozen), new_epoch, expected_epoch, int(not frozen)),
+                ).rowcount
+                != 1
+            ):
+                raise ValueError("Stale transition")
+            db.execute(
+                "INSERT INTO control_events VALUES(?,?,?,?)",
+                ("freeze" if frozen else "resume", role, current, new_epoch),
+            )
 
 
 class Payments:
@@ -187,7 +318,8 @@ class Payments:
                 "CREATE TABLE IF NOT EXISTS attempts "
                 "(id TEXT PRIMARY KEY, digest TEXT NOT NULL, amount INTEGER NOT NULL, "
                 "currency TEXT NOT NULL, beneficiary TEXT NOT NULL, account TEXT NOT NULL, "
-                "issued INTEGER NOT NULL, expires INTEGER NOT NULL, tag BLOB NOT NULL)"
+                "issued INTEGER NOT NULL, expires INTEGER NOT NULL, tag BLOB NOT NULL, "
+                "epoch TEXT NOT NULL)"
             )
             db.execute(
                 "CREATE TABLE IF NOT EXISTS recipients "
@@ -263,13 +395,17 @@ class Payments:
             issued = self.clock()
             if type(issued) is not int:
                 raise ValueError("Invalid host clock")
-            unsigned = Ticket(key, digest, issued, issued + 7200, b"")
+            with closing(self.provider.connect()) as controls:
+                self.provider.check(
+                    controls, args.epoch, args.minor_units, digest, self.provider.clock()
+                )
+            unsigned = Ticket(key, digest, issued, issued + 7200, b"", args.epoch, args.minor_units)
             tag = unsigned.mac(self.secret)
             db.execute(
-                "INSERT INTO attempts VALUES(?,?,?,?,?,?,?,?,?)",
-                (key, digest, *terms, issued, unsigned.expires, tag),
+                "INSERT INTO attempts VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (key, digest, *terms, issued, unsigned.expires, tag, args.epoch),
             )
-        self.provider.charge(Ticket(key, digest, issued, unsigned.expires, tag))
+        self.provider.charge(replace(unsigned, tag=tag))
         result = self.reconcile(request)
         if not result.startswith("paid-"):
             raise RuntimeError("Payment unconfirmed")
@@ -280,7 +416,8 @@ class Payments:
         key, _, digest = self.target.snapshot(request)
         with closing(self.local.connect()) as db:
             row = db.execute(
-                "SELECT issued,expires,tag FROM attempts WHERE id=? AND digest=?", (key, digest)
+                "SELECT issued,expires,tag,epoch,amount FROM attempts WHERE id=? AND digest=?",
+                (key, digest),
             ).fetchone()
             if row is None:
                 raise ValueError("Missing intent")

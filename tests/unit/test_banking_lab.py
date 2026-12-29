@@ -26,7 +26,15 @@ from aegis import (
     load_policy,
 )
 from aegis.signed_delivery import Target
-from examples.banking_lab import BankingHost, Payments, Provider, Ticket, Transfer, destination
+from examples.banking_lab import (
+    BankingHost,
+    Controls,
+    Payments,
+    Provider,
+    Ticket,
+    Transfer,
+    destination,
+)
 from examples.settlement_lab import LAG, MARGIN, SettlementReview, batch
 
 POLICY = """schema_version: 1
@@ -84,13 +92,28 @@ class BankingLab(unittest.TestCase):
         self.req = AuthorizationContext.model_validate(self.payment())
         self.key, _, self.digest = self.target.snapshot(self.req)
         self.agent, self.human = Agent(), Human()
+        self.checker, self.responder, self.recovery = object(), object(), object()
+        self.controls = Controls(self.provider, self.target, self.verify_operator)
         self.bind_executor()
+
+    def verify_operator(self, auth):
+        for session, role in (
+            (self.checker, "checker"),
+            (self.responder, "responder"),
+            (self.recovery, "recovery"),
+            (self.human, "reviewer"),
+        ):
+            if auth is session:
+                return ApproverIdentity(approver_id=role, scope="demo")
+        return None
 
     def clock(self):
         return self.time
 
     def signed(self, key, digest, lifetime=7200):
-        ticket = Ticket(key, digest, self.time, self.time + lifetime, b"")
+        ticket = Ticket(
+            key, digest, self.time, self.time + lifetime, b"", self.provider.epoch(), 12500
+        )
         return replace(ticket, tag=ticket.mac(self.secret))
 
     def bind_executor(self, journal_name="audit.db"):
@@ -115,7 +138,9 @@ class BankingLab(unittest.TestCase):
 
     def payment(self, *args, **kwargs):
         req = payment(*args, **kwargs)
-        req["arguments"].update(account="alice-1", verification=self.version)
+        req["arguments"].update(
+            account="alice-1", verification=self.version, epoch=self.provider.epoch()
+        )
         return req
 
     def run_request(self, req, ref=None):
@@ -251,7 +276,9 @@ class BankingLab(unittest.TestCase):
             for req in (self.order(15001), self.payment(currency="USD")):
                 self.assertNotEqual(self.pay(req), "SUCCEEDED")
             charge.assert_not_called()
-        self.assertEqual(self.pay(self.order(15000)), "SUCCEEDED")
+        maximum = self.order(15000)
+        self.controls.countersign(AuthorizationContext.model_validate(maximum), self.checker)
+        self.assertEqual(self.pay(maximum), "SUCCEEDED")
         bob = self.order(10000)
         bob["resource"]["identifier"] = bob["arguments"]["beneficiary"] = "bob"
         bob["arguments"].update(
@@ -674,6 +701,185 @@ class BankingLab(unittest.TestCase):
                 db.execute("SELECT count(*) FROM settlement_evidence").fetchone(), (1,)
             )
         self.assertEqual(self.count(), 1)
+
+    def sign_high(self, req):
+        self.controls.countersign(AuthorizationContext.model_validate(req), self.checker)
+
+    def freeze(self):
+        self.controls.set_frozen(True, self.provider.epoch(), self.responder)
+
+    def resume(self):
+        self.controls.set_frozen(False, self.provider.epoch(), self.recovery)
+
+    def test_dual_review_roles_binding_and_replay(self):
+        req = self.payment(amount=13000)
+        with patch.object(self.provider, "charge") as debit:
+            for auth in (
+                self.human,
+                self.agent,
+                self.responder,
+                "checker",
+                self.verify_operator(self.checker),
+            ):
+                with self.assertRaises(PermissionError):
+                    self.controls.countersign(AuthorizationContext.model_validate(req), auth)
+            self.assertNotEqual(self.pay(req), "SUCCEEDED")
+            self.sign_high(req)
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.sign_high(req)
+            self.run_request(req, "approved")
+            self.assertNotEqual(self.pay(self.payment(amount=13001)), "SUCCEEDED")
+            self.assertNotEqual(self.pay(self.order(13000)), "SUCCEEDED")
+            debit.assert_not_called()
+        ref = self.approve(req)
+        self.assertEqual(self.run_request(req, ref).status.value, "SUCCEEDED")
+        self.assertEqual(self.run_request(req, ref).status.value, "BLOCKED")
+        ticket = self.lab.ticket(AuthorizationContext.model_validate(req))
+        with self.assertRaises(ValueError):
+            self.provider.charge(replace(ticket, amount=1))
+        self.assertTrue(self.provider.charge(ticket).startswith("paid-"))
+        self.assertEqual(self.count(), 1)
+        with closing(self.provider.connect()) as db:
+            self.assertEqual(
+                db.execute("SELECT action FROM control_events ORDER BY rowid").fetchall(),
+                [("review",), ("consumed",)],
+            )
+
+    def test_threshold_and_expired_review(self):
+        high = self.payment(amount=13000)
+        self.sign_high(high)
+        self.time += 300
+        self.assertNotEqual(self.pay(high), "SUCCEEDED")
+        self.assertEqual(self.pay(self.order(12999)), "SUCCEEDED")
+        self.assertEqual(self.count(), 1)
+
+    def test_freeze_blocks_and_resume_invalidates_approvals(self):
+        req = self.payment(amount=13000)
+        self.sign_high(req)
+        ref = self.approve(req)
+        before = self.provider.epoch()
+        self.freeze()
+        frozen = self.provider.epoch()
+        with patch.object(self.provider, "charge") as debit:
+            self.assertNotEqual(self.pay(self.order(100)), "SUCCEEDED")
+            with self.assertRaises(ValueError):
+                self.sign_high(self.order(13000))
+            self.resume()
+            with self.assertRaises(ValueError):
+                self.controls.set_frozen(True, before, self.responder)
+            self.assertNotEqual(self.run_request(req, ref).status.value, "SUCCEEDED")
+            fresh = self.payment(amount=13000)
+            self.assertNotEqual(self.pay(fresh), "SUCCEEDED")
+            debit.assert_not_called()
+        self.sign_high(fresh)
+        self.assertEqual(self.pay(fresh), "SUCCEEDED")
+        self.freeze()
+        with self.assertRaises(ValueError):
+            self.controls.set_frozen(False, frozen, self.recovery)
+        self.assertTrue(
+            self.lab.reconcile(AuthorizationContext.model_validate(fresh)).startswith("paid-")
+        )
+        self.assertEqual(self.count(), 1)
+
+    def test_delayed_debit_frozen_after_restart_and_resume(self):
+        ticket = self.pending_ticket()
+        self.freeze()
+        restarted = Provider(self.provider.path, self.secret, self.clock)
+        with self.assertRaises(ValueError):
+            restarted.charge(ticket)
+        self.resume()
+        with self.assertRaises(ValueError):
+            restarted.charge(ticket)
+        self.assertEqual(self.lab.reconcile(self.req), "uncertain")
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(restarted.finalize_unpaid(ticket.key, ticket.digest), "unpaid")
+        self.assertEqual(self.lab.reconcile(self.req), "unpaid")
+
+    def test_frozen_operator_permissions_and_atomic_audit(self):
+        for actor in (self.human, self.recovery, self.agent, "responder", self.checker):
+            with self.assertRaises(PermissionError):
+                self.controls.set_frozen(True, self.provider.epoch(), actor)
+        self.freeze()
+        frozen = self.provider.epoch()
+        with self.assertRaises(PermissionError):
+            self.controls.set_frozen(False, frozen, self.responder)
+        with closing(self.provider.connect()) as db:
+            db.execute(
+                "CREATE TRIGGER unavailable BEFORE INSERT ON control_events "
+                "BEGIN SELECT RAISE(ABORT,'failure'); END"
+            )
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.resume()
+        self.assertEqual(self.provider.epoch(), frozen)
+        self.assertNotEqual(self.pay(self.order(100)), "SUCCEEDED")
+        self.assertEqual(self.count(), 0)
+
+    def test_failed_consumption_audit_rolls_back_debit(self):
+        req = self.payment(amount=13000)
+        self.sign_high(req)
+        with closing(self.provider.connect()) as db:
+            db.execute(
+                "CREATE TRIGGER unavailable BEFORE INSERT ON control_events "
+                "BEGIN SELECT RAISE(ABORT,'failure'); END"
+            )
+            self.assertNotEqual(self.pay(req), "SUCCEEDED")
+            self.assertEqual(db.execute("SELECT used FROM countersignatures").fetchone(), (0,))
+        self.assertEqual(self.count(), 0)
+
+    def test_parallel_high_value_deliveries_consume_once(self):
+        req = self.payment(amount=13000)
+        self.sign_high(req)
+        with patch.object(self.provider, "charge", side_effect=TimeoutError):
+            self.pay(req)
+        ticket = self.lab.ticket(AuthorizationContext.model_validate(req))
+        with ThreadPoolExecutor(8) as pool:
+            receipts = list(pool.map(self.provider.charge, [ticket] * 16))
+        self.assertEqual(len(set(receipts)), 1)
+        self.assertEqual(self.count(), 1)
+        with closing(self.provider.connect()) as db:
+            self.assertEqual(
+                db.execute(
+                    "SELECT count(*) FROM control_events WHERE action='consumed'"
+                ).fetchone(),
+                (1,),
+            )
+
+    def test_freeze_races_debit_in_provider_commit_order(self):
+        # Record actual SQLite ordering independently of thread completion order.
+        with closing(self.provider.connect()) as db, ThreadPoolExecutor(2) as pool:
+            db.executescript("""
+                CREATE TABLE ordering (action TEXT);
+                CREATE TRIGGER watch_freeze AFTER UPDATE ON control WHEN new.frozen=1
+                    BEGIN INSERT INTO ordering VALUES ('freeze'); END;
+                CREATE TRIGGER watch_charge AFTER INSERT ON decisions
+                    BEGIN INSERT INTO ordering VALUES ('debit'); END;
+            """)
+            for i in range(30):
+                before = db.execute("SELECT count(*) FROM ordering").fetchone()[0]
+                ticket = self.signed(f"race-{i}", self.digest)
+                barrier = Barrier(2)
+
+                def debit(barrier, ticket):
+                    barrier.wait(timeout=15)
+                    try:
+                        return self.provider.charge(ticket)
+                    except ValueError as exc:
+                        self.assertIn("Frozen", str(exc))
+                        return None
+
+                future = pool.submit(debit, barrier, ticket)
+                barrier.wait(timeout=15)
+                self.freeze()
+                receipt = future.result()
+                events = db.execute(
+                    "SELECT action FROM ordering WHERE rowid>? ORDER BY rowid", (before,)
+                ).fetchall()
+                self.assertEqual(events, [("debit",), ("freeze",)] if receipt else [("freeze",)])
+                self.assertEqual(self.provider.lookup(ticket.key, ticket.digest), receipt)
+                self.resume()
+                if receipt is None:
+                    with self.assertRaises(ValueError):
+                        self.provider.charge(ticket)
 
     def test_settlement_race(self):
         with ThreadPoolExecutor(2) as pool:

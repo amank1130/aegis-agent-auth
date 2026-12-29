@@ -110,6 +110,38 @@ control cannot detect every selective omission. If any assumption is in
 doubt, keep the payment unresolved. The lab models unavailable expiry
 assurance as a host setting. It does not emulate a live provider losing data.
 
+## Phase 2.3 two-person review and emergency freeze
+
+Use fresh databases. This fixture changes the ticket format and the intent
+schema. Include the provider's current random epoch in the request before
+review. It is a version identifier, never a credential.
+
+* Every payment requires the existing primary approval. At or above
+  13,000 paise (₹130), the trusted host also presents the same effective
+  request to a second human. The example restricts the primary authority
+  to reviewer/demo and Controls.countersign to checker/demo. Keep these
+  identities separate and never expose the operator interface to an agent.
+  The simulator assumes each identity represents a different person.
+* The second review binds the request digest, including the amount,
+  recipient, request ID and epoch. It expires at 300 seconds. The provider
+  checks it again when committing the debit and records consumption in
+  that transaction. Expired or duplicate reviews cannot refresh the same
+  digest. A timed-out intent still needs reconciliation before replacement.
+* A verified responder calls Controls.set_frozen with the expected epoch.
+  A separate recovery operator can resume. Each committed transition
+  rotates the epoch and records the operator, time and transition.
+  A failed transition leaves the previous state in force. Confirm the
+  freeze succeeded before relying on it.
+* The freeze covers this provider database. A debit committed first
+  remains paid. A freeze committed first blocks a new debit even if a
+  worker already holds an authenticated ticket. Resume cannot revive
+  old tickets or approvals. Lookup and settlement remain available.
+
+The concurrency test uses SQLite triggers to observe debit and freeze
+ordering over 30 races. The payment threshold and roles are laboratory
+choices. Split payments below the threshold still share the cumulative
+limit but do not require a second reviewer.
+
 ## Limits
 
 The provider, its lookup channel, both databases and the host are trusted.
