@@ -18,6 +18,9 @@ On Windows PowerShell, use a Python 3.12+ interpreter. If `python` opens the Mic
 
 ~~~powershell
 python --version
+if ($LASTEXITCODE -ne 0) { throw "Python unavailable" }
+python -c "import sys; sys.exit(0 if sys.version_info >= (3, 12) else 'Use Python 3.12 or newer')"
+if ($LASTEXITCODE -ne 0) { throw "Select Python 3.12+ before creating the environment" }
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
 .\.venv\Scripts\python.exe examples/export_pilot.py
@@ -48,9 +51,11 @@ Waiting for review; deliveries=0
 
 Read the request printed on screen. Check the tenant, the ticket text and the
 recipient. Type `APPROVE` and press Enter if the details match the intended
-send. The program submits it, then tries the same approval one more time:
+send. The program first tries to reuse the approval for `backup@example.invalid`.
+Only the original recipient should receive the ticket, exactly once.
 
 ~~~text
+Changed recipient: BLOCKED; deliveries=0
 Approved send: SUCCEEDED; deliveries=1
 Replay: BLOCKED; deliveries=1
 ~~~
