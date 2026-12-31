@@ -4,16 +4,17 @@ import hashlib
 import hmac
 import json
 import re
+import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass, replace
 
 from aegis import ApproverIdentity, AuthorizationContext
-from examples.banking_lab import Payments, Provider, Ticket
+from examples.banking_lab import POSTING_LAG, Payments, Provider, Ticket
 
-LAG = 3 * 86400
+LAG = POSTING_LAG
 MARGIN = 30
-Row = tuple[str, str, str, int]
+Row = tuple[str, str, str, int, int]
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -30,7 +31,7 @@ class Report:
     def mac(self, key: bytes) -> bytes:
         body = json.dumps(
             [
-                "settlement.v1",
+                "settlement.inr.v2",
                 self.payer,
                 self.start,
                 self.through,
@@ -47,19 +48,22 @@ def batch(
     provider: Provider, payer: str, key: bytes, start: int, through: int, *, final: bool = True
 ) -> Report:
     """Trusted provider fixture. A paid debit posts three days after acceptance."""
+    if payer != provider.payer:
+        raise ValueError("Wrong payer")
     with closing(provider.connect()) as db:
         db.execute("BEGIN IMMEDIATE")
         generated = provider.clock()
         rows: list[Row] = []
-        for op, digest, receipt, accepted in db.execute(
-            "SELECT id,digest,result,accepted FROM decisions LEFT JOIN settlements USING(id) "
+        for op, digest, receipt, accepted, amount in db.execute(
+            "SELECT id,digest,result,accepted,amount FROM decisions "
+            "LEFT JOIN settlements USING(id) "
             "WHERE result LIKE 'paid-%' ORDER BY id"
         ):
             if type(accepted) is not int:
                 raise ValueError("Missing settlement metadata")
             posted = accepted + LAG
             if start <= posted <= min(through, generated):
-                rows.append((op, digest, receipt, posted))
+                rows.append((op, digest, receipt, posted, amount))
     report = Report(payer, start, through, generated, final, True, tuple(rows))
     return replace(report, tag=report.mac(key))
 
@@ -79,6 +83,7 @@ class SettlementReview:
     ):
         if (
             not payer
+            or payer != payments.provider.payer
             or type(report_key) is not bytes
             or len(report_key) != 32
             or report_key == payments.secret
@@ -86,6 +91,8 @@ class SettlementReview:
         ):
             raise ValueError("Invalid settlement configuration")
         self.payments = payments
+        self.bank_uri = payments.provider.bank_uri + "?mode=ro"
+        self.ledger_id = payments.provider.ledger_id
         self.payer = payer
         self.key = report_key
         self.expiry_enforced = expiry_enforced
@@ -124,7 +131,7 @@ class SettlementReview:
         index = {}
         receipts = set()
         for row in report.rows:
-            op, digest, receipt, posted = row
+            op, digest, receipt, posted, amount = row
             if (
                 type(op) is not str
                 or not op.strip()
@@ -134,12 +141,41 @@ class SettlementReview:
                 or not re.fullmatch("paid-[0-9a-f]{32}", receipt)
                 or receipt in receipts
                 or type(posted) is not int
+                or type(amount) is not int
+                or not 0 < amount <= 15_000
                 or not report.start <= posted <= report.through
             ):
                 raise ValueError("Invalid settlement row")
             index[op] = row
             receipts.add(receipt)
         return index
+
+    def _check_credits(self, report: Report, rows: dict[str, Row]) -> str:
+        """Read a consistent snapshot directly from the bank, never from the report generator."""
+        with closing(sqlite3.connect(self.bank_uri, uri=True)) as bank:
+            bank.execute("BEGIN")
+            if bank.execute("SELECT payer,ledger FROM identity").fetchall() != [
+                (self.payer, self.ledger_id)
+            ]:
+                raise ValueError("Unexpected bank account")
+            period = (report.start, report.through)
+            count, total = bank.execute(
+                "SELECT COUNT(*),COALESCE(SUM(amount),0) FROM credits WHERE posted BETWEEN ? AND ?",
+                period,
+            ).fetchone()
+            if count != len(rows) or total != sum(row[4] for row in rows.values()):
+                raise ValueError("Batch totals disagree")
+            fingerprint = hashlib.sha256(report.tag)
+            fingerprint.update(json.dumps([self.ledger_id, count, total]).encode())
+            for credit in bank.execute(
+                "SELECT id,digest,receipt,posted,amount FROM credits "
+                "WHERE posted BETWEEN ? AND ? ORDER BY id",
+                period,
+            ):
+                if rows.get(credit[0]) != credit:
+                    raise ValueError("Batch entries disagree")
+                fingerprint.update(json.dumps(credit).encode())
+            return fingerprint.hexdigest()
 
     def reconcile(self, request: AuthorizationContext, report: Report) -> str:
         try:
@@ -148,9 +184,10 @@ class SettlementReview:
                 db.execute("BEGIN IMMEDIATE")
                 now = self.payments.clock()
                 rows = self._validate(ticket, report, now)
+                evidence = self._check_credits(report, rows)
                 controls = 0
-                for op, digest, receipt, issued, expires in db.execute(
-                    "SELECT id,digest,result,issued,expires FROM attempts "
+                for op, digest, receipt, issued, expires, amount in db.execute(
+                    "SELECT id,digest,result,issued,expires,amount FROM attempts "
                     "JOIN decisions USING(id,digest) "
                     "WHERE id!=? AND result LIKE 'paid-%' AND issued>=? AND expires+?<=? "
                     "AND NOT EXISTS (SELECT 1 FROM settlement_evidence AS e "
@@ -160,6 +197,7 @@ class SettlementReview:
                     if (
                         op not in rows
                         or rows[op][1:3] != (digest, receipt)
+                        or rows[op][4] != amount
                         or not issued <= rows[op][3] - LAG < expires
                     ):
                         return "uncertain"
@@ -170,6 +208,7 @@ class SettlementReview:
                 if hit is not None:
                     if (
                         hit[1] != ticket.digest
+                        or hit[4] != ticket.amount
                         or not ticket.issued <= hit[3] - LAG < ticket.expires
                     ):
                         return "uncertain"
@@ -189,7 +228,7 @@ class SettlementReview:
                         ticket.key,
                         ticket.digest,
                         "final_report",
-                        hashlib.sha256(report.tag).hexdigest(),
+                        evidence,
                         now,
                     ),
                 )

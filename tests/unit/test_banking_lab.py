@@ -521,6 +521,143 @@ class BankingLab(unittest.TestCase):
         changed = replace(report, **changes)
         return replace(changed, tag=changed.mac(self.report_key))
 
+    def paid_without_reply(self):
+        self.report_key = secrets.token_bytes(32)
+        self.assertEqual(self.pay(self.order(100)), "SUCCEEDED")
+        ticket = self.pending_ticket()
+        paid = self.provider.charge(ticket)
+        self.time = ticket.expires + LAG + MARGIN
+        report = self.report()
+        self.assertEqual(len(report.rows), 2)
+        self.assertIsNone(self.lab.local.lookup(self.key, self.digest))
+        return self.review_host(), report, paid
+
+    def test_signed_selective_omission_and_substitution(self):
+        review, report, paid = self.paid_without_reply()
+        target = next(r for r in report.rows if r[0] == self.key)
+        control = next(r for r in report.rows if r[0] != self.key)
+        substitute = ("new-id", "e" * 64, "paid-" + "f" * 32, *target[3:])
+        cases = [
+            ((control,), "totals"),
+            (((*control[:4], control[4] + target[4]),), "totals"),
+            ((control, (*target[:4], target[4] - 1)), "totals"),
+            ((control, substitute), "entries"),
+            (((*control[:4], target[4]), (*target[:4], control[4])), "entries"),
+            ((control, (*target[:2], "paid-" + "e" * 32, *target[3:])), "entries"),
+            ((control, (*target[:3], target[3] + 1, target[4])), "entries"),
+        ]
+        with patch.object(self.provider, "charge") as debit:
+            for rows, reason in cases:
+                with self.subTest(reason=reason, rows=len(rows)):
+                    bad = self.signed_report(report, rows=rows)
+                    with self.assertRaisesRegex(ValueError, reason):
+                        review._check_credits(bad, {r[0]: r for r in rows})
+                    self.assertEqual(review.reconcile(self.req, bad), "uncertain")
+                    self.assertIsNone(self.lab.local.lookup(self.key, self.digest))
+                    with self.assertRaises(ValueError):
+                        self.lab.retry_id()
+            self.assertEqual(review.reconcile(self.req, report), paid)
+            debit.assert_not_called()
+        self.assertEqual(self.count(), 2)
+
+    def test_report_generator_missing_a_paid_row(self):
+        review, _, paid = self.paid_without_reply()
+        # Simulate a provider export defect while leaving bank records intact.
+        with closing(self.provider.connect()) as db, db:
+            db.execute("UPDATE settlements SET accepted=accepted+? WHERE id=?", (LAG, self.key))
+        incomplete = self.report()
+        self.assertEqual(len(incomplete.rows), 1)
+        self.assertEqual(review.reconcile(self.req, incomplete), "uncertain")
+        with closing(sqlite3.connect(review.bank_uri, uri=True)) as bank:
+            self.assertEqual(
+                bank.execute("SELECT receipt FROM credits WHERE id=?", (self.key,)).fetchone(),
+                (paid,),
+            )
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+
+    def test_wrong_or_unavailable_ledger(self):
+        review, _ = self.settlement_case()
+        report = self.report()
+        other = Provider(self.root / "another.db", self.secret, self.clock)
+        for uri in (other.bank_uri + "?mode=ro", (self.root / "missing.db").as_uri() + "?mode=ro"):
+            with patch.object(review, "bank_uri", uri):
+                self.assertEqual(review.reconcile(self.req, report), "uncertain")
+        self.assertFalse((self.root / "missing.db").exists())
+        with self.assertRaises(ValueError):
+            Provider(self.provider.path, self.secret, self.clock, payer="another")
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+
+    def test_credit_failure_rolls_back_debit_and_review(self):
+        req = self.payment(amount=13000)
+        self.sign_high(req)
+        with closing(sqlite3.connect(self.provider.bank_uri + "?mode=rw", uri=True)) as bank:
+            bank.execute(
+                "CREATE TRIGGER fail_credit BEFORE INSERT ON credits "
+                "BEGIN SELECT RAISE(ABORT,'failure'); END"
+            )
+            self.assertNotEqual(self.pay(req), "SUCCEEDED")
+            self.assertEqual(bank.execute("SELECT COUNT(*) FROM credits").fetchone(), (0,))
+        self.assertEqual(self.count(), 0)
+        with closing(self.provider.connect()) as db:
+            self.assertEqual(db.execute("SELECT used FROM countersignatures").fetchone(), (0,))
+            self.assertEqual(db.execute("SELECT count(*) FROM settlements").fetchone(), (0,))
+        restarted = Provider(self.provider.path, self.secret, self.clock)
+        self.assertEqual(restarted.ledger_id, self.provider.ledger_id)
+        self.assertEqual(self.lab.reconcile(AuthorizationContext.model_validate(req)), "uncertain")
+
+    def test_low_volume_control_requires_approval_and_coverage(self):
+        self.report_key = secrets.token_bytes(32)
+        ticket = self.pending_ticket()
+        self.time += 60
+        control_id = self.lab.control_id(self.req)
+        self.assertEqual(self.lab.control_id(self.req), control_id)
+        self.assertNotEqual(
+            self.pay(self.payment(amount=101) | {"request_id": control_id}), "SUCCEEDED"
+        )
+        req = self.payment(amount=100) | {"request_id": control_id}
+        ref = self.approve(req)
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.run_request(req, ref).status.value, "SUCCEEDED")
+        self.assertEqual(self.run_request(req, ref).status.value, "BLOCKED")
+        self.time = ticket.expires + MARGIN + LAG
+        review = self.review_host()
+        self.assertEqual(review.reconcile(self.req, self.report()), "uncertain")
+        self.time += 60
+        self.assertEqual(review.reconcile(self.req, self.report()), "unpaid")
+        self.assertEqual(self.count(), 1)
+        with self.assertRaises(ValueError):
+            self.lab.control_id(self.req)
+
+    def test_low_volume_control_frozen_or_missing(self):
+        self.report_key = secrets.token_bytes(32)
+        ticket = self.pending_ticket()
+        control_id = self.lab.control_id(self.req)
+        self.freeze()
+        req = self.payment(amount=100) | {"request_id": control_id}
+        self.assertNotEqual(self.pay(req), "SUCCEEDED")
+        self.time = ticket.expires + MARGIN + LAG
+        self.assertEqual(self.review_host().reconcile(self.req, self.report()), "uncertain")
+        self.assertEqual(self.count(), 0)
+
+    def test_concurrent_conflicting_reports_after_restart(self):
+        _, report, paid = self.paid_without_reply()
+        omitted = self.signed_report(report, rows=tuple(r for r in report.rows if r[0] != self.key))
+        self.provider = Provider(self.provider.path, self.secret, self.clock)
+        self.lab = Payments(self.root, self.provider, self.target, self.secret, self.clock)
+        review = self.review_host()
+        with ThreadPoolExecutor(8) as pool:
+            results = list(pool.map(lambda r: review.reconcile(self.req, r), [omitted, report] * 8))
+        self.assertEqual(results, ["uncertain", paid] * 8)
+        with closing(self.lab.local.connect()) as db:
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM settlement_evidence").fetchone(), (1,)
+            )
+        with self.assertRaises(ValueError):
+            self.lab.retry_id()
+        self.assertEqual(self.count(), 2)
+
     def test_report_unpaid_requires_fresh_approval(self):
         review, ticket = self.settlement_case()
         with patch.object(self.provider, "charge") as charge:
@@ -570,8 +707,8 @@ class BankingLab(unittest.TestCase):
             dict(rows=(control, control)),
             dict(rows=(("", *control[1:]),)),
             dict(rows=((control[0], "0" * 64, *control[2:]),)),
-            dict(rows=((*control[:3], ticket.issued),)),
-            dict(rows=(control, (ticket.key, "a" * 64, "paid-" + "a" * 32, control[3]))),
+            dict(rows=((*control[:3], ticket.issued, 100),)),
+            dict(rows=(control, (ticket.key, "a" * 64, "paid-" + "a" * 32, control[3], 12500))),
         ]:
             with self.subTest(fields=list(case)):
                 self.assertEqual(
@@ -588,7 +725,7 @@ class BankingLab(unittest.TestCase):
     def test_no_control_or_empty_batch_never_proves_absence(self):
         review, ticket = self.settlement_case(control=False)
         report = self.report()
-        unknown = ("unrelated", "a" * 64, "paid-" + "a" * 32, ticket.issued + LAG)
+        unknown = ("unrelated", "a" * 64, "paid-" + "a" * 32, ticket.issued + LAG, 100)
         for sample in (report, self.signed_report(report, rows=(unknown,))):
             self.assertEqual(review.reconcile(self.req, sample), "uncertain")
         self.assertEqual(self.count(), 0)
@@ -621,7 +758,7 @@ class BankingLab(unittest.TestCase):
         review = self.review_host()
         report = self.report()
         self.assertEqual(len(report.rows), 2)
-        wrong = ("wrong", ticket.digest, "paid-" + "c" * 32, ticket.issued + LAG)
+        wrong = ("wrong", ticket.digest, "paid-" + "c" * 32, ticket.issued + LAG, 12500)
         for rows in (report.rows[:1], (*report.rows, wrong)):
             bad = self.signed_report(report, rows=rows)
             self.assertEqual(review.reconcile(self.req, bad), "uncertain")

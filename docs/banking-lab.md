@@ -142,9 +142,51 @@ ordering over 30 races. The payment threshold and roles are laboratory
 choices. Split payments below the threshold still share the cumulative
 limit but do not require a second reviewer.
 
+## Phase 2.4 independent credit reconciliation
+
+Start with new databases. The provider settlement schema and authenticated
+report format changed. Run the full lab from the project root with
+`python -m unittest -v tests.unit.test_banking_lab`.
+
+The synthetic provider writes the INR amount in paise to its settlement
+table. In the same SQLite transaction it posts the credit to a separate
+bank file with a distinct ledger ID. The lab requires rollback journals
+and at least FULL synchronization for both files. A failed credit write
+rolls back the debit and second approval consumption together. A failed
+call can still leave local intent reserved pending reconciliation.
+
+SettlementReview opens the credit file read-only and checks the payer
+and pinned ledger ID. For the inclusive report period it compares the
+count and total against the bank snapshot, then checks every ID, request
+digest, receipt, posting time and amount. Swapping two amounts can preserve
+both count and total. The individual comparisons catch that case. Missing
+files, mismatches and incomplete evidence leave recovery uncertain. The
+local decision and fingerprint of both sources commit together.
+
+### Quiet accounts
+
+If no eligible payment exists, the trusted host can call
+`Payments.control_id(original_request)` while the original is unresolved.
+It returns a stable ID for a single synthetic ₹1 payment to the fixture's
+verified alice-1 account. Preparing the ID moves no funds. Submit a separate
+request through the normal guarded executor and human review. The same
+budget, freeze and replay rules apply. Include the control's entire
+possible posting interval in the final report. A control prepared after a
+period cannot prove coverage for that closed period. If no valid control
+can be established, retain uncertainty and require manual review.
+
+### Trust boundary
+
+The credit data is independent of the report generator. This simulation
+uses one trusted writer and a shared commit for debit and credit. It cannot
+detect a compromised writer, coordinated omissions from both sources or
+rollback of both stores. A live deployment would need a separately
+administered bank feed and documented finality, currency and fee semantics.
+Never derive the comparison totals from the provider report.
+
 ## Limits
 
-The provider, its lookup channel, both databases and the host are trusted.
+The provider, its lookup channel, the local databases and the host are trusted.
 Never expose provider methods or the handler directly to an agent. The model
 assumes trusted clocks, permanent settlement records, atomic settlement
 and one local store per payer. It does not simulate refunds, multiple tenants,

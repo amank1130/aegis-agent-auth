@@ -125,20 +125,42 @@ class Ledger:
 
 
 DUAL_THRESHOLD = 13_000
+POSTING_LAG = 3 * 86400
 
 
 class Provider(Ledger):
     """A committed paid row IS the synthetic debit. No external side effects."""
 
-    def __init__(self, path: Path, secret: bytes, clock: Callable[[], int] = now):
+    def __init__(
+        self, path: Path, secret: bytes, clock: Callable[[], int] = now, *, payer: str = "payer"
+    ):
+        if type(payer) is not str or not payer.strip():
+            raise ValueError("Invalid payer")
         if type(secret) is not bytes or len(secret) != 32:
             raise ValueError("Invalid lab key")
         fresh = not path.exists()
         super().__init__(path)
         self.secret = secret
         self.clock = clock
+        self.payer = payer
+        self.bank_uri = self.path.with_suffix(".credits.db").as_uri()
         with closing(self.connect()) as db, db:
+            self._attach(db, fresh=fresh)
             db.execute("BEGIN IMMEDIATE")
+            if fresh:
+                identity = (payer, secrets.token_hex(32))
+                db.execute("CREATE TABLE bank_link (payer TEXT, ledger TEXT)")
+                db.execute("CREATE TABLE bank.identity (payer TEXT, ledger TEXT)")
+                db.execute("INSERT INTO bank_link VALUES (?,?)", identity)
+                db.execute("INSERT INTO bank.identity VALUES (?,?)", identity)
+                db.execute(
+                    "CREATE TABLE bank.credits (id TEXT PRIMARY KEY, digest TEXT NOT NULL,"
+                    "receipt TEXT UNIQUE NOT NULL, posted INTEGER NOT NULL,"
+                    "amount INTEGER NOT NULL CHECK(amount>0)) STRICT"
+                )
+                db.execute("CREATE INDEX bank.by_posting ON credits(posted)")
+            self.ledger_id = str(db.execute("SELECT ledger FROM bank_link").fetchone()[0])
+            self._check_bank(db)
             db.execute(
                 "CREATE TABLE IF NOT EXISTS control "
                 "(slot INTEGER PRIMARY KEY, epoch TEXT NOT NULL, frozen INTEGER NOT NULL)"
@@ -155,8 +177,25 @@ class Provider(Ledger):
             )
             db.execute(
                 "CREATE TABLE IF NOT EXISTS settlements "
-                "(id TEXT PRIMARY KEY, accepted INTEGER NOT NULL)"
+                "(id TEXT PRIMARY KEY, accepted INTEGER NOT NULL, amount INTEGER NOT NULL)"
             )
+
+    def _attach(self, db: sqlite3.Connection, *, fresh: bool = False) -> None:
+        db.execute(
+            "ATTACH DATABASE ? AS bank", (self.bank_uri + ("?mode=rwc" if fresh else "?mode=rw"),)
+        )
+        for name in ("main", "bank"):
+            if (
+                db.execute(f"PRAGMA {name}.journal_mode").fetchone()[0] != "delete"
+                or db.execute(f"PRAGMA {name}.synchronous").fetchone()[0] < 2
+            ):
+                raise ValueError("Unsafe ledger configuration")
+
+    def _check_bank(self, db: sqlite3.Connection) -> None:
+        if db.execute("SELECT payer,ledger FROM bank.identity").fetchall() != [
+            (self.payer, self.ledger_id)
+        ]:
+            raise ValueError("Wrong credit ledger")
 
     def epoch(self) -> str:
         with closing(self.connect()) as db:
@@ -194,7 +233,9 @@ class Provider(Ledger):
         ):
             raise ValueError("Invalid payment authentication")
         with closing(self.connect()) as db, db:
+            self._attach(db)
             db.execute("BEGIN IMMEDIATE")
+            self._check_bank(db)
             current = self.clock()
             if type(current) is not int or current < ticket.issued:
                 raise ValueError("Invalid provider clock")
@@ -227,7 +268,13 @@ class Provider(Ledger):
                     )
             db.execute("INSERT INTO decisions VALUES(?,?,?)", (ticket.key, ticket.digest, result))
             if not closing_expired:
-                db.execute("INSERT INTO settlements VALUES(?,?)", (ticket.key, current))
+                db.execute(
+                    "INSERT INTO settlements VALUES(?,?,?)", (ticket.key, current, ticket.amount)
+                )
+                db.execute(
+                    "INSERT INTO bank.credits VALUES(?,?,?,?,?)",
+                    (ticket.key, ticket.digest, result, current + POSTING_LAG, ticket.amount),
+                )
             return result
 
     def finalize_unpaid(self, key: str, digest: str) -> str:
@@ -326,6 +373,10 @@ class Payments:
                 "(name TEXT PRIMARY KEY, account TEXT NOT NULL, version TEXT NOT NULL)"
             )
             db.execute("CREATE TABLE IF NOT EXISTS invoices (id TEXT PRIMARY KEY)")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS control_orders "
+                "(target TEXT PRIMARY KEY, id TEXT UNIQUE NOT NULL)"
+            )
 
             db.execute(
                 "CREATE TABLE IF NOT EXISTS retry (slot INTEGER PRIMARY KEY, id TEXT UNIQUE)"
@@ -344,6 +395,26 @@ class Payments:
         with closing(self.local.connect()) as db, db:
             db.execute("INSERT INTO invoices VALUES(?)", (key,))
         return key
+
+    def control_id(self, request: AuthorizationContext) -> str:
+        """Host-only preparation. Never pay automatically or mint a second control."""
+        key, _, digest = self.target.snapshot(request)
+        with closing(self.local.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute(
+                "SELECT 1 FROM attempts WHERE id=? AND digest=? "
+                "AND NOT EXISTS(SELECT 1 FROM decisions WHERE id=?) "
+                "AND NOT EXISTS(SELECT 1 FROM control_orders WHERE id=?)",
+                (key, digest, key, key),
+            ).fetchone():
+                raise ValueError("No unresolved transfer")
+            db.execute(
+                "INSERT INTO control_orders VALUES(?,?) ON CONFLICT(target) DO NOTHING",
+                (digest, "control-" + secrets.token_hex(16)),
+            )
+            return str(
+                db.execute("SELECT id FROM control_orders WHERE target=?", (digest,)).fetchone()[0]
+            )
 
     def retry_id(self) -> str:
         """One replacement per invoice, issued only after durable finality."""
@@ -380,7 +451,17 @@ class Payments:
             ).fetchone()[0]
             if reserved + args.minor_units > 25_000:
                 raise ValueError("Cumulative budget exceeded")
-            if (
+            if key.startswith("control-"):
+                if (
+                    terms != (100, "INR", "alice", "alice-1")
+                    or not db.execute(
+                        "SELECT 1 FROM control_orders c JOIN attempts a ON a.digest=c.target "
+                        "WHERE c.id=? AND NOT EXISTS(SELECT 1 FROM decisions d WHERE d.id=a.id)",
+                        (key,),
+                    ).fetchone()
+                ):
+                    raise ValueError("Invalid control payment")
+            elif (
                 key != "invoice-1"
                 and not db.execute("SELECT 1 FROM invoices WHERE id=?", (key,)).fetchone()
             ):
